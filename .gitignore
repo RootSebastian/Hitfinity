@@ -76,6 +76,11 @@ app.*.map.json
 # ─── Environment secrets (NEVER commit .env) ─────
 .env
 
+# ─── Agent skills (local tooling only) ───────────
+.agent/
+.agents/
+skills-lock.json
+
 # ─── OS junk ──────────────────────────────────────
 .DS_Store
 Thumbs.db
