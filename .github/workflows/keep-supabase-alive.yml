@@ -1,0 +1,37 @@
+name: Keep Supabase Alive
+
+# Pings Supabase every 3 days so the free-tier project does not pause
+# after 7 days of inactivity. Requires SUPABASE_URL and SUPABASE_ANON_KEY
+# (or SUPABASE_PUBLISHABLE_KEY) in Repository Secrets.
+
+on:
+  schedule:
+    - cron: '0 8 */3 * *'
+  workflow_dispatch: {}
+
+jobs:
+  ping:
+    name: Ping Supabase REST API
+    runs-on: ubuntu-latest
+    steps:
+      - name: Query profiles table
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          KEY="${SUPABASE_PUBLISHABLE_KEY:-$SUPABASE_ANON_KEY}"
+          if [ -z "$SUPABASE_URL" ] || [ -z "$KEY" ]; then
+            echo "Skipping ping: SUPABASE_URL or key secret is not set."
+            exit 0
+          fi
+
+          STATUS=$(curl -sS -o /dev/null -w "%{http_code}" \
+            -H "apikey: $KEY" \
+            -H "Authorization: Bearer $KEY" \
+            "$SUPABASE_URL/rest/v1/profiles?select=id&limit=1")
+
+          echo "Supabase keep-alive HTTP status: $STATUS"
+          if [ "$STATUS" -ge 400 ]; then
+            exit 1
+          fi
