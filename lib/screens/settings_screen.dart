@@ -9,6 +9,7 @@ import '../theme/app_theme.dart';
 import '../theme/aurora_background.dart';
 import '../theme/glass_card.dart';
 import '../widgets/hit_widgets.dart';
+import 'auth_screen.dart';
 import 'backup_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -195,48 +196,57 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ],
                       ),
                     ),
-                    if (AuthService.instance.isSupabaseReady) ...[
-                      const SectionHeader('ACCOUNT'),
-                      GlassCard(
-                        padding: EdgeInsets.zero,
-                        child: Column(
-                          children: [
-                            _ActionRow(
-                              icon: AuthService.instance.isSignedIn
-                                  ? Icons.logout_rounded
-                                  : Icons.login_rounded,
-                              title: AuthService.instance.isSignedIn
-                                  ? 'Sign out'
-                                  : 'Sign in with Email or Google',
-                              subtitle: AuthService.instance.isSignedIn
-                                  ? (AuthService.instance.currentUser?.email ??
-                                      'Signed in')
-                                  : 'Sync Arena stats & friends',
-                              onTap: () async {
-                                HitHaptics.selectionClick();
-                                if (AuthService.instance.isSignedIn) {
-                                  await AuthService.instance.signOut();
-                                } else {
-                                  AuthService.instance.leaveGuestMode();
-                                }
+                    const SectionHeader('ACCOUNT'),
+                    GlassCard(
+                      padding: EdgeInsets.zero,
+                      child: Column(
+                        children: [
+                          _ActionRow(
+                            icon: AuthService.instance.isSignedIn
+                                ? Icons.logout_rounded
+                                : Icons.login_rounded,
+                            title: AuthService.instance.isSignedIn
+                                ? 'Sign out'
+                                : 'Sign in with Email or Google',
+                            subtitle: AuthService.instance.isSignedIn
+                                ? (AuthService.instance.currentUser?.email ??
+                                    'Signed in')
+                                : (AuthService.instance.isSupabaseReady
+                                    ? 'Sync Arena stats & friends'
+                                    : 'Local mode · tap to view sign-in'),
+                            onTap: () async {
+                              HitHaptics.selectionClick();
+                              if (AuthService.instance.isSignedIn) {
+                                await AuthService.instance.signOut();
                                 if (context.mounted) {
                                   Navigator.of(context).pop();
                                 }
-                              },
-                            ),
-                            Divider(height: 1, color: pal.hairline, indent: 52),
-                            _ActionRow(
-                              icon: Icons.delete_forever_outlined,
-                              title: 'Delete cloud & Arena data',
-                              subtitle: AuthService.instance.isSignedIn
-                                  ? 'Erase profile, duels, posts & sign out'
-                                  : 'Reset local Arena squad & duels',
-                              onTap: () => _confirmDeleteData(context),
-                            ),
-                          ],
-                        ),
+                              } else if (AuthService.instance.isSupabaseReady) {
+                                AuthService.instance.leaveGuestMode();
+                                if (context.mounted) {
+                                  Navigator.of(context).pop();
+                                }
+                              } else {
+                                Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => const AuthScreen(),
+                                  ),
+                                );
+                              }
+                            },
+                          ),
+                          Divider(height: 1, color: pal.hairline, indent: 52),
+                          _ActionRow(
+                            icon: Icons.delete_forever_outlined,
+                            title: 'Delete cloud & Arena data',
+                            subtitle: AuthService.instance.isSignedIn
+                                ? 'Erase profile, duels, posts & sign out'
+                                : 'Reset local Arena squad & duels',
+                            onTap: () => _confirmDeleteData(context),
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
                     const SectionHeader('ABOUT'),
                     GlassCard(
                       padding: EdgeInsets.zero,
