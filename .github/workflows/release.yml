@@ -65,10 +65,10 @@ jobs:
 
       - name: Set up signing (if configured)
         env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 || secrets.STOREFILE }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD || secrets.STOREPASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS || secrets.KEYALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.KEYPASSWORD }}
         run: |
           if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
             echo "$KEYSTORE_BASE64" | base64 --decode > "$HOME/upload-keystore.jks"
@@ -78,6 +78,8 @@ jobs:
               echo "keyAlias=$KEY_ALIAS"
               echo "storeFile=$HOME/upload-keystore.jks"
             } > android/key.properties
+          else
+            echo "::warning::Android release signing secrets not found; falling back to debug keystore."
           fi
 
       - name: Build release APKs (split per ABI)
