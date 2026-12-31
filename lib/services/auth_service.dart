@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'arena_service.dart';
 import 'rate_limiter.dart';
+import 'supabase_arena_service.dart';
 import 'supabase_config.dart';
 
 /// Handles Supabase Email/Password and Google OAuth authentication,
@@ -130,10 +131,26 @@ class AuthService extends ChangeNotifier {
     if (client == null) {
       throw StateError('Supabase is not configured in .env yet.');
     }
-    await client.auth.signInWithOAuth(
-      OAuthProvider.google,
-      redirectTo: kIsWeb ? null : oauthRedirectUrl,
-    );
+    try {
+      await client.auth.signInWithOAuth(
+        OAuthProvider.google,
+        redirectTo: kIsWeb ? null : oauthRedirectUrl,
+      );
+    } on AuthException catch (e) {
+      if (e.message.toLowerCase().contains('not enabled') ||
+          e.statusCode == '400') {
+        throw const AuthException(
+          'Google Sign-In is not enabled in Supabase yet. Enable Google under Authentication > Providers in your Supabase Dashboard.',
+        );
+      }
+      rethrow;
+    }
+  }
+
+  Future<void> deleteAccountAndData() async {
+    await SupabaseArenaSync.instance.deleteCloudData();
+    await LocalArenaService.instance.resetLocalArena();
+    await signOut();
   }
 
   Future<void> signOut() async {

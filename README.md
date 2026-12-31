@@ -58,11 +58,12 @@ Hitfinity is a fast, offline-first gym, readiness, diet, and social competition 
 - Real-time **Banister Fitness-Fatigue Readiness** dial (`0–100`) calculated directly from your logged SQLite training volume.
 - Interactive front and back écorché muscle freshness map highlighting **Hot**, **Ripe**, **Stale**, and **Untrained** muscle groups with target lock-in sheets.
 
-### Arena: Squad Leaderboards &amp; 1v1 Duels
+### Arena: Squad Leaderboards, Cloud Duels &amp; QR Invites
 - Earn **XP** and streak multipliers (`1.0x` to `1.5x`) from logged sessions, tonnage, streaks, PRs, and duel wins.
 - Climb **Bronze → Silver → Gold → Platinum → Diamond → Apex** rank tiers and unlock badges (`First Blood`, `7-Day Iron`, `10t Club`, `Heavy Metal`, `PR Hunter`, `Arena Duelist`).
-- Launch **7-day 1v1 Duels**: *7-Day Volume War*, *Streak Survival*, *Session Sprint*, and *Top Set Showdown*.
-- Chronological workout feed with `PR FLEX` badges and fire hype reactions, plus visual Athlete Stat Cards for every friend.
+- **Full Cloud Sync for Duels &amp; Feed**: `profiles`, `friendships`, `duels`, `workout_posts`, and `post_hypes` sync with Supabase so friends see your PRs, hype reactions, and live 7-day 1v1 duels (*7-Day Volume War*, *Streak Survival*, *Session Sprint*, *Top Set Showdown*).
+- **Invite Link &amp; Scannable QR Code**: Share `https://rootsebastian.github.io/Hitfinity/?add=@handle` or scan a friend's in-app QR code to connect in seconds.
+- **Demo Squad Toggle**: Keeps demo rivals active for solo motivation and auto-hides them once real gym friends join (toggleable anytime in *Arena → Squad*).
 
 ### Unified Diet &amp; Body Weight
 - Track daily calories, macros (`Protein`, `Carbs`, `Fat`), and hydration goals in one unified **Diet** tab.
@@ -74,9 +75,10 @@ Hitfinity is a fast, offline-first gym, readiness, diet, and social competition 
 - Live GPS route recording on OpenStreetMap (`flutter_map`) with distance, pace, and background location tracking.
 - **Marathon** race countdown cockpit with training phases (`BASE`, `PEAK`, `TAPER`, `RACE WEEK`).
 
-### Security, Theming &amp; Backups
+### Security, Account Deletion, Theming &amp; Backups
 - **Light, Dark, and AMOLED** themes with runtime custom accent hues and `Barlow Condensed` + `Barlow` typography.
 - **Email/Password &amp; Google OAuth** via Supabase with persistent exponential-backoff brute-force rate limiting, action throttling, input sanitization, and Row-Level Security (`supabase/schema.sql`).
+- **Delete Cloud &amp; Arena Data**: One-tap account &amp; cloud data wipe under *Settings → Account*.
 - One-tap local JSON **Backup &amp; Restore** with SHA-256 envelope integrity checks (`hitfinity-backup-*.json`).
 
 ---

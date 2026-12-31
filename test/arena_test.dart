@@ -111,7 +111,8 @@ void main() {
 
     await tester.tap(find.text('Squad'));
     await tester.pumpAndSettle();
-    expect(find.text('Share stats'), findsOneWidget);
+    expect(find.text('Invite QR'), findsOneWidget);
+    expect(find.text('Demo squad rivals'), findsOneWidget);
     expect(find.textContaining('YOUR ARENA CARD'), findsOneWidget);
   });
 }

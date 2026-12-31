@@ -4,6 +4,7 @@ import 'database/database_provider.dart';
 import 'screens/auth_screen.dart';
 import 'screens/shell_screen.dart';
 import 'services/auth_service.dart';
+import 'services/deep_link_service.dart';
 import 'services/hit_settings.dart';
 import 'services/supabase_config.dart';
 import 'theme/app_theme.dart';
@@ -35,6 +36,7 @@ class _FitnessAppState extends State<FitnessApp> {
       () async {
         await SupabaseConfig.init();
         AuthService.instance.init();
+        DeepLinkService.instance.init();
         await HitSettings.I.load();
         await DatabaseProvider.instance.customSelect('SELECT 1').get();
       }(),

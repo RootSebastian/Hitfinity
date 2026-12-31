@@ -412,25 +412,45 @@ class LocalArenaService extends ChangeNotifier implements ArenaRepository {
   static const _kFriendsKey = 'arena_friends_v1';
   static const _kDuelsKey = 'arena_duels_v1';
   static const _kHypedKey = 'arena_hyped_v1';
+  static const _kShowDemoKey = 'arena_show_demo_v1';
   static const _cardPrefix = 'HIT1:';
+  static const Set<String> _seedFriendIds = {'marcus', 'elena', 'devon', 'kai'};
+  static const Set<String> _seedDuelIds = {'duel_seed_1', 'duel_seed_2'};
 
   bool _initialized = false;
+  bool _showDemoRivals = true;
   String _myName = 'You';
   String _myHandle = '@iron_you';
   List<ArenaAthlete> _friends = [];
   List<ArenaDuel> _duels = [];
+  List<ArenaFeedPost> _remotePosts = [];
   Set<String> _hypedPostIds = {};
 
   @override
   String get myName => _myName;
   @override
   String get myHandle => _myHandle;
+  bool get showDemoRivals => _showDemoRivals;
+
   @override
-  List<ArenaAthlete> get friends => List.unmodifiable(_friends);
+  List<ArenaAthlete> get friends => List.unmodifiable(
+        _showDemoRivals
+            ? _friends
+            : _friends.where((f) => !_seedFriendIds.contains(f.id)),
+      );
+
   @override
-  List<ArenaDuel> get duels => List.unmodifiable(_duels);
+  List<ArenaDuel> get duels => List.unmodifiable(
+        _showDemoRivals
+            ? _duels
+            : _duels.where((d) => !_seedDuelIds.contains(d.id)),
+      );
+
   @override
   Set<String> get hypedPostIds => Set.unmodifiable(_hypedPostIds);
+
+  String inviteUrlFor(ArenaAthlete me) =>
+      'https://rootsebastian.github.io/Hitfinity/?add=${Uri.encodeComponent(me.handle)}';
 
   @override
   Future<void> init() async {
@@ -462,7 +482,74 @@ class LocalArenaService extends ChangeNotifier implements ArenaRepository {
     }
 
     _hypedPostIds = (prefs.getStringList(_kHypedKey) ?? const []).toSet();
+    _showDemoRivals = prefs.getBool(_kShowDemoKey) ?? true;
     _initialized = true;
+    notifyListeners();
+  }
+
+  Future<void> setShowDemoRivals(bool show) async {
+    _showDemoRivals = show;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_kShowDemoKey, show);
+    notifyListeners();
+  }
+
+  Future<void> mergeRemoteSync({
+    required List<ArenaAthlete> remoteFriends,
+    required List<ArenaDuel> remoteDuels,
+    required List<ArenaFeedPost> remotePosts,
+    required Set<String> remoteHypedPostIds,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (remoteFriends.isNotEmpty) {
+      for (final rf in remoteFriends) {
+        final idx = _friends.indexWhere(
+          (f) => f.id == rf.id || f.handle.toLowerCase() == rf.handle.toLowerCase(),
+        );
+        if (idx >= 0) {
+          _friends[idx] = rf;
+        } else {
+          _friends = [..._friends, rf];
+        }
+      }
+      // Auto-hide demo rivals once a real friend is connected.
+      if (!prefs.containsKey(_kShowDemoKey)) {
+        _showDemoRivals = false;
+        await prefs.setBool(_kShowDemoKey, false);
+      }
+      await _saveFriends(prefs);
+    }
+
+    if (remoteDuels.isNotEmpty) {
+      final byId = {for (final d in _duels) d.id: d};
+      for (final rd in remoteDuels) {
+        byId[rd.id] = rd;
+      }
+      _duels = byId.values.toList();
+      await _saveDuels(prefs);
+    }
+
+    _remotePosts = remotePosts;
+    _hypedPostIds = {..._hypedPostIds, ...remoteHypedPostIds};
+    await prefs.setStringList(_kHypedKey, _hypedPostIds.toList());
+    notifyListeners();
+  }
+
+  Future<void> resetLocalArena() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_kNameKey);
+    await prefs.remove(_kHandleKey);
+    await prefs.remove(_kFriendsKey);
+    await prefs.remove(_kDuelsKey);
+    await prefs.remove(_kHypedKey);
+    await prefs.remove(_kShowDemoKey);
+    _myName = 'You';
+    _myHandle = '@iron_you';
+    _showDemoRivals = true;
+    _friends = _seedFriends();
+    _duels = _seedDuels();
+    _remotePosts = [];
+    _hypedPostIds = {};
     notifyListeners();
   }
 
@@ -595,6 +682,10 @@ class LocalArenaService extends ChangeNotifier implements ArenaRepository {
       _friends = [..._friends, friend];
     }
     final prefs = await SharedPreferences.getInstance();
+    if (!_seedFriendIds.contains(friend.id) && !prefs.containsKey(_kShowDemoKey)) {
+      _showDemoRivals = false;
+      await prefs.setBool(_kShowDemoKey, false);
+    }
     await _saveFriends(prefs);
     notifyListeners();
   }
@@ -738,9 +829,35 @@ class LocalArenaService extends ChangeNotifier implements ArenaRepository {
       );
     }
 
-    // Add friend activity posts.
-    for (var i = 0; i < _friends.length; i++) {
-      final f = _friends[i];
+    // Add remote cloud workout posts if synced, plus demo friend posts when visible.
+    final seenIds = posts.map((p) => p.id).toSet();
+    for (final rp in _remotePosts) {
+      if (seenIds.add(rp.id)) {
+        final hyped = _hypedPostIds.contains(rp.id) || rp.hypedByMe;
+        posts.add(
+          ArenaFeedPost(
+            id: rp.id,
+            athleteId: rp.athleteId,
+            athleteName: rp.athleteName,
+            athleteHandle: rp.athleteHandle,
+            title: rp.title,
+            summary: rp.summary,
+            volumeKg: rp.volumeKg,
+            durationMinutes: rp.durationMinutes,
+            timestamp: rp.timestamp,
+            isPr: rp.isPr,
+            isMe: rp.isMe,
+            hypeCount: rp.hypeCount +
+                (_hypedPostIds.contains(rp.id) && !rp.hypedByMe ? 1 : 0),
+            hypedByMe: hyped,
+          ),
+        );
+      }
+    }
+
+    for (var i = 0; i < friends.length; i++) {
+      final f = friends[i];
+      if (_remotePosts.any((rp) => rp.athleteId == f.id)) continue;
       final id = 'friend_post_${f.id}';
       final hyped = _hypedPostIds.contains(id);
       final baseHype = (f.prCount + i) % 5 + 2;

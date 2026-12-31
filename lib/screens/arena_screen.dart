@@ -2,7 +2,9 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../database/app_database.dart';
@@ -766,6 +768,9 @@ class _ArenaScreenState extends State<ArenaScreen> {
                 onTap: () {
                   HitHaptics.selectionClick();
                   _arena.deleteDuel(duel.id);
+                  if (SupabaseArenaSync.instance.isEnabled) {
+                    SupabaseArenaSync.instance.deleteDuel(duel.id);
+                  }
                 },
                 child: Icon(Icons.close_rounded, size: 16, color: pal.textMuted),
               ),
@@ -948,7 +953,11 @@ class _ArenaScreenState extends State<ArenaScreen> {
               GestureDetector(
                 onTap: () {
                   HitHaptics.selectionClick();
+                  final nextHyped = !post.hypedByMe;
                   _arena.toggleHype(post.id);
+                  if (SupabaseArenaSync.instance.isEnabled) {
+                    SupabaseArenaSync.instance.toggleHype(post.id, nextHyped);
+                  }
                 },
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 180),
@@ -1031,9 +1040,9 @@ class _ArenaScreenState extends State<ArenaScreen> {
                 children: [
                   Expanded(
                     child: FilledButton.icon(
-                      onPressed: () => _shareMyCard(me),
-                      icon: const Icon(Icons.ios_share_rounded, size: 17),
-                      label: const Text('Share stats'),
+                      onPressed: () => _showInviteQrSheet(me),
+                      icon: const Icon(Icons.qr_code_2_rounded, size: 18),
+                      label: const Text('Invite QR'),
                     ),
                   ),
                   const SizedBox(width: AppTheme.spaceSM),
@@ -1055,6 +1064,43 @@ class _ArenaScreenState extends State<ArenaScreen> {
                   label: const Text('Sync with Supabase'),
                 ),
               ],
+            ],
+          ),
+        ),
+        const SizedBox(height: AppTheme.spaceMD),
+        GlassCard(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppTheme.spaceMD,
+            vertical: 8,
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Demo squad rivals',
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                        color: pal.text,
+                      ),
+                    ),
+                    Text(
+                      'Auto-hides once you add real gym friends',
+                      style: TextStyle(fontSize: 11.5, color: pal.textMuted),
+                    ),
+                  ],
+                ),
+              ),
+              Switch.adaptive(
+                value: _arena.showDemoRivals,
+                onChanged: (v) {
+                  HitHaptics.selectionClick();
+                  _arena.setShowDemoRivals(v);
+                },
+              ),
             ],
           ),
         ),
@@ -1395,14 +1441,104 @@ class _ArenaScreenState extends State<ArenaScreen> {
 
   // ── Dialogs & Sheets ──────────────────────────
 
-  Future<void> _shareMyCard(ArenaAthlete me) async {
+  Future<void> _showInviteQrSheet(ArenaAthlete me) async {
     HitHaptics.selectionClick();
-    final summary = '${me.name} (${me.handle}) — Hitfinity Arena\n'
-        'Tier: ${me.tier.label.toUpperCase()} (${_fmtInt.format(me.xp)} XP)\n'
-        'Streak: ${me.dayStreak}d (${me.streakMultiplier}x) | 7D Vol: ${_fmtTonnes(me.weeklyVolumeKg)}\n'
-        'Sessions: ${me.weeklySessions}/wk | Top Set: ${me.bestSetKg.toStringAsFixed(0)} kg | PRs: ${me.prCount}';
-    await SharePlus.instance.share(
-      ShareParams(text: summary),
+    final url = _arena.inviteUrlFor(me);
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (ctx) {
+        final pal = AppTheme.paletteOf(ctx);
+        return Padding(
+          padding: const EdgeInsets.all(AppTheme.spaceLG),
+          child: GlassCard(
+            accentBarColor: pal.accent,
+            child: SafeArea(
+              top: false,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'SQUAD INVITE',
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1.4,
+                      color: pal.textMuted,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${me.name} · ${me.handle}',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      color: pal.text,
+                    ),
+                  ),
+                  const SizedBox(height: AppTheme.spaceMD),
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(AppTheme.radiusLG),
+                    ),
+                    child: QrImageView(
+                      data: url,
+                      version: QrVersions.auto,
+                      size: 180,
+                      backgroundColor: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(height: AppTheme.spaceMD),
+                  SelectableText(
+                    url,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 11.5, color: pal.textMuted),
+                  ),
+                  const SizedBox(height: AppTheme.spaceMD),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () async {
+                            await Clipboard.setData(ClipboardData(text: url));
+                            if (ctx.mounted) {
+                              ScaffoldMessenger.of(ctx).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Invite link copied!'),
+                                ),
+                              );
+                            }
+                          },
+                          icon: const Icon(Icons.copy_rounded, size: 17),
+                          label: const Text('Copy link'),
+                        ),
+                      ),
+                      const SizedBox(width: AppTheme.spaceSM),
+                      Expanded(
+                        child: FilledButton.icon(
+                          onPressed: () {
+                            SharePlus.instance.share(
+                              ShareParams(
+                                text:
+                                    'Join my Hitfinity Arena squad (${me.handle}): $url',
+                              ),
+                            );
+                          },
+                          icon: const Icon(Icons.ios_share_rounded, size: 17),
+                          label: const Text('Share'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -1634,6 +1770,11 @@ class _ArenaScreenState extends State<ArenaScreen> {
                         child: FilledButton(
                           onPressed: () async {
                             await _arena.createDuel(selectedFriend, selectedType);
+                            if (SupabaseArenaSync.instance.isEnabled &&
+                                _arena.duels.isNotEmpty) {
+                              await SupabaseArenaSync.instance
+                                  .pushDuel(_arena.duels.first);
+                            }
                             if (ctx.mounted) Navigator.pop(ctx);
                             if (mounted) setState(() => _tab = 1);
                           },

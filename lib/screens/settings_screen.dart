@@ -35,6 +35,40 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (mounted) setState(() {});
   }
 
+  Future<void> _confirmDeleteData(BuildContext context) async {
+    HitHaptics.selectionClick();
+    final signedIn = AuthService.instance.isSignedIn;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(signedIn ? 'Delete cloud & Arena data?' : 'Reset Arena data?'),
+        content: Text(
+          signedIn
+              ? 'This permanently removes your Supabase profile, friendships, duels, workout posts, and signs you out. Local SQLite workouts stay on your device.'
+              : 'This resets your local Arena handle, friends, and duels back to defaults.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    await AuthService.instance.deleteAccountAndData();
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Arena & cloud data deleted.')),
+      );
+      Navigator.of(context).pop();
+    }
+  }
+
   int get _activeOption {
     final s = HitSettings.I;
     if (s.mode.value == ThemeMode.light) return 3;
@@ -165,26 +199,41 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       const SectionHeader('ACCOUNT'),
                       GlassCard(
                         padding: EdgeInsets.zero,
-                        child: _ActionRow(
-                          icon: AuthService.instance.isSignedIn
-                              ? Icons.logout_rounded
-                              : Icons.login_rounded,
-                          title: AuthService.instance.isSignedIn
-                              ? 'Sign out'
-                              : 'Sign in with Email or Google',
-                          subtitle: AuthService.instance.isSignedIn
-                              ? (AuthService.instance.currentUser?.email ??
-                                  'Signed in')
-                              : 'Sync Arena stats & friends',
-                          onTap: () async {
-                            HitHaptics.selectionClick();
-                            if (AuthService.instance.isSignedIn) {
-                              await AuthService.instance.signOut();
-                            } else {
-                              AuthService.instance.leaveGuestMode();
-                            }
-                            if (context.mounted) Navigator.of(context).pop();
-                          },
+                        child: Column(
+                          children: [
+                            _ActionRow(
+                              icon: AuthService.instance.isSignedIn
+                                  ? Icons.logout_rounded
+                                  : Icons.login_rounded,
+                              title: AuthService.instance.isSignedIn
+                                  ? 'Sign out'
+                                  : 'Sign in with Email or Google',
+                              subtitle: AuthService.instance.isSignedIn
+                                  ? (AuthService.instance.currentUser?.email ??
+                                      'Signed in')
+                                  : 'Sync Arena stats & friends',
+                              onTap: () async {
+                                HitHaptics.selectionClick();
+                                if (AuthService.instance.isSignedIn) {
+                                  await AuthService.instance.signOut();
+                                } else {
+                                  AuthService.instance.leaveGuestMode();
+                                }
+                                if (context.mounted) {
+                                  Navigator.of(context).pop();
+                                }
+                              },
+                            ),
+                            Divider(height: 1, color: pal.hairline, indent: 52),
+                            _ActionRow(
+                              icon: Icons.delete_forever_outlined,
+                              title: 'Delete cloud & Arena data',
+                              subtitle: AuthService.instance.isSignedIn
+                                  ? 'Erase profile, duels, posts & sign out'
+                                  : 'Reset local Arena squad & duels',
+                              onTap: () => _confirmDeleteData(context),
+                            ),
+                          ],
                         ),
                       ),
                     ],
