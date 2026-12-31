@@ -298,6 +298,12 @@ class AppDatabase extends _$AppDatabase {
 
   // ─── WEEKLY PLAN ───────────────────────────────────
 
+  Stream<List<ScheduledExerciseRow>> watchAllScheduled() {
+    return (select(scheduledExercises)
+          ..orderBy([(s) => OrderingTerm.asc(s.id)]))
+        .watch();
+  }
+
   Stream<List<ScheduledExerciseRow>> watchScheduledForDay(
       int dayOfWeek) {
     return (select(scheduledExercises)

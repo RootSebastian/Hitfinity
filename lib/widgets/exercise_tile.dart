@@ -1,7 +1,10 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import '../data/exercise_catalog.dart';
+import '../data/exercise_media.dart';
 import '../models/models.dart';
 import '../theme/app_theme.dart';
+import 'exercise_demo_sheet.dart';
 
 class ExerciseTile extends StatelessWidget {
   final Exercise exercise;
@@ -18,44 +21,63 @@ class ExerciseTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final pal = AppTheme.paletteOf(context);
     final muscleColor = ExerciseCatalog.colorFor(exercise.muscleGroup);
 
     return Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: AppTheme.spaceMD,
-        vertical: AppTheme.space3XS,
+        vertical: 3,
       ),
       child: Material(
-        color: Colors.transparent,
-        child: InkWell(
+        color: pal.surface,
+        shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppTheme.radiusLG),
+          side: BorderSide(color: pal.hairline),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
           onTap: onTap,
-          child: Container(
+          child: Padding(
             padding: const EdgeInsets.symmetric(
               horizontal: AppTheme.spaceSM,
-              vertical: AppTheme.spaceSM,
-            ),
-            decoration: BoxDecoration(
-              color: AppTheme.surfaceAlt,
-              borderRadius: BorderRadius.circular(AppTheme.radiusLG),
-              border: Border.all(color: AppTheme.hairlineDark),
+              vertical: 11,
             ),
             child: Row(
               children: [
-                Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(
-                    color: muscleColor.withValues(alpha: 0.14),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    exercise.icon,
-                    color: muscleColor,
-                    size: 21,
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(AppTheme.radiusSM),
+                  child: Container(
+                    width: 42,
+                    height: 42,
+                    color: muscleColor.withValues(alpha: 0.12),
+                    child: kExerciseMedia[exercise.name] != null
+                        ? CachedNetworkImage(
+                            imageUrl: kExerciseMedia[exercise.name]!.imageUrl,
+                            fit: BoxFit.cover,
+                            memCacheWidth: 96,
+                            memCacheHeight: 96,
+                            maxWidthDiskCache: 180,
+                            fadeInDuration: const Duration(milliseconds: 120),
+                            placeholder: (_, _) => Icon(
+                              exercise.icon,
+                              color: muscleColor,
+                              size: 19,
+                            ),
+                            errorWidget: (_, _, _) => Icon(
+                              exercise.icon,
+                              color: muscleColor,
+                              size: 19,
+                            ),
+                          )
+                        : Icon(
+                            exercise.icon,
+                            color: muscleColor,
+                            size: 19,
+                          ),
                   ),
                 ),
-                const SizedBox(width: AppTheme.spaceMD),
+                const SizedBox(width: AppTheme.spaceSM),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -66,31 +88,42 @@ class ExerciseTile extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w700,
+                          color: pal.text,
                         ),
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: 1),
                       Text(
-                        '${exercise.type.label} • ${exercise.muscleGroup}',
+                        '${exercise.type.label} · ${exercise.muscleGroup}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: AppTheme.textMuted,
-                          letterSpacing: 0.2,
+                          color: pal.textMuted,
+                          fontSize: 12,
                         ),
                       ),
                     ],
                   ),
                 ),
+                const SizedBox(width: AppTheme.spaceXS),
+                IconButton(
+                  onPressed: () => showExerciseDemoSheet(context, exercise),
+                  icon: Icon(
+                    Icons.play_circle_outline_rounded,
+                    color: pal.textMuted,
+                    size: 20,
+                  ),
+                  visualDensity: VisualDensity.compact,
+                  tooltip: 'Watch demo',
+                ),
                 if (doneCount > 0)
                   Container(
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 10, vertical: 5),
+                      horizontal: 9,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
-                      color: muscleColor.withValues(alpha: 0.16),
+                      color: pal.accent.withValues(alpha: 0.16),
                       borderRadius: BorderRadius.circular(999),
-                      border: Border.all(
-                        color: muscleColor.withValues(alpha: 0.4),
-                      ),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -98,17 +131,15 @@ class ExerciseTile extends StatelessWidget {
                         Icon(
                           Icons.check_rounded,
                           size: 13,
-                          color: muscleColor,
+                          color: pal.accentText,
                         ),
-                        const SizedBox(width: 4),
+                        const SizedBox(width: 3),
                         Text(
                           '$doneCount',
                           style: theme.textTheme.labelMedium?.copyWith(
-                            color: muscleColor,
+                            color: pal.accentText,
                             fontWeight: FontWeight.w800,
-                            fontFeatures: const [
-                              FontFeature.tabularFigures()
-                            ],
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
                       ],
@@ -116,9 +147,9 @@ class ExerciseTile extends StatelessWidget {
                   )
                 else
                   Icon(
-                    Icons.add_circle_outline_rounded,
-                    color: AppTheme.lime,
-                    size: 24,
+                    Icons.add_rounded,
+                    color: pal.textMuted,
+                    size: 20,
                   ),
               ],
             ),

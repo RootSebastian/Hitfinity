@@ -3,13 +3,11 @@ name: Release
 # ─────────────────────────────────────────────────────────────────────────
 # Ship an update: bump `version:` in pubspec.yaml, commit, tag, push both.
 #
-#   git add -A && git commit -m "v1.3.0"
-#   git tag v1.3.0
-#   git push origin main v1.3.0
+#   git add -A && git commit -m "v2.0.0"
+#   git tag v2.0.0
+#   git push origin main v2.0.0
 #
-# This workflow then builds the release APKs and publishes them as a
-# GitHub Release. Every installed app detects the new release on its next
-# launch and offers a one-tap in-app update.
+# Builds Android APKs and an iOS IPA, then publishes them to GitHub Releases.
 # ─────────────────────────────────────────────────────────────────────────
 
 on:
@@ -18,12 +16,83 @@ on:
   workflow_dispatch: {}
 
 permissions:
-  contents: write # required to create the Release
+  contents: write
 
 jobs:
   android:
-    name: Build & publish Android release
+    name: Build Android APKs
     runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Prepare .env
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_ANON_KEY" ]; then
+            printf "SUPABASE_URL=%s\nSUPABASE_ANON_KEY=%s\n" "$SUPABASE_URL" "$SUPABASE_ANON_KEY" > .env
+          else
+            cp .env.example .env
+          fi
+
+      - name: Pub get
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Test
+        run: flutter test
+        if: hashFiles('test/**/*.dart') != ''
+
+      - name: Set up signing (if configured)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > "$HOME/upload-keystore.jks"
+            {
+              echo "storePassword=$KEYSTORE_PASSWORD"
+              echo "keyPassword=$KEY_PASSWORD"
+              echo "keyAlias=$KEY_ALIAS"
+              echo "storeFile=$HOME/upload-keystore.jks"
+            } > android/key.properties
+          fi
+
+      - name: Build release APKs (split per ABI)
+        run: flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build/debug-symbols --tree-shake-icons
+
+      - name: Build universal APK
+        run: flutter build apk --release --obfuscate --split-debug-info=build/debug-symbols --tree-shake-icons
+
+      - name: Upload Android artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-apks
+          path: build/app/outputs/flutter-apk/*.apk
+
+  ios:
+    name: Build iOS IPA
+    runs-on: macos-latest
+    continue-on-error: true
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -34,44 +103,57 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Prepare .env
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_ANON_KEY" ]; then
+            printf "SUPABASE_URL=%s\nSUPABASE_ANON_KEY=%s\n" "$SUPABASE_URL" "$SUPABASE_ANON_KEY" > .env
+          else
+            cp .env.example .env
+          fi
+
       - name: Pub get
         run: flutter pub get
 
-      - name: Analyze
-        run: flutter analyze
+      - name: Build iOS release (no codesign)
+        run: flutter build ios --release --no-codesign --obfuscate --split-debug-info=build/debug-symbols-ios --tree-shake-icons
 
-      - name: Test (only if the project has tests)
-        run: flutter test
-        if: hashFiles('test/**/*.dart') != ''
-
-      - name: Set up signing
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+      - name: Package IPA
         run: |
-          echo "$KEYSTORE_BASE64" | base64 --decode > "$HOME/upload-keystore.jks"
-          {
-            echo "storePassword=$KEYSTORE_PASSWORD"
-            echo "keyPassword=$KEY_PASSWORD"
-            echo "keyAlias=$KEY_ALIAS"
-            echo "storeFile=$HOME/upload-keystore.jks"
-          } > android/key.properties
+          mkdir -p build/ios/ipa/Payload
+          cp -r build/ios/iphoneos/Runner.app build/ios/ipa/Payload/
+          cd build/ios/ipa
+          zip -qry ../Hitfinity-ios-unsigned.ipa Payload
 
-      # Split per ABI: smaller downloads, and the in-app updater picks the
-      # APK matching the device's CPU automatically (arm64-v8a for the
-      # Galaxy A14).
-      - name: Build release APKs (split per ABI)
-        run: flutter build apk --release --split-per-abi
+      - name: Upload iOS artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-ipa
+          path: build/ios/Hitfinity-ios-unsigned.ipa
 
-      # Universal APK as fallback for exotic ABIs. Optional — delete this
-      # step if you don't want it on the release page.
-      - name: Build universal APK
-        run: flutter build apk --release
+  publish:
+    name: Publish GitHub Release
+    needs: [android, ios]
+    if: always() && needs.android.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Android APKs
+        uses: actions/download-artifact@v4
+        with:
+          name: android-apks
+          path: release-files
 
-      - name: Publish GitHub Release with APKs
+      - name: Download iOS IPA (if built)
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: ios-ipa
+          path: release-files
+
+      - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true
-          files: build/app/outputs/flutter-apk/*.apk
+          files: release-files/*

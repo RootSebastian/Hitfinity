@@ -14,6 +14,7 @@ class SecureLauncher {
     'objects.githubusercontent.com',
     'githubusercontent.com',
     'play.google.com',
+    'repdb.co',
   };
 
   static bool isAllowed(String url) {

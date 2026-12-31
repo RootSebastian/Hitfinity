@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
+import '../services/auth_service.dart';
 import '../services/hit_settings.dart';
 import '../services/secure_launcher.dart';
 import '../services/update_checker.dart';
@@ -8,6 +9,7 @@ import '../theme/app_theme.dart';
 import '../theme/aurora_background.dart';
 import '../theme/glass_card.dart';
 import '../widgets/hit_widgets.dart';
+import 'backup_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -70,6 +72,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final pal = AppTheme.paletteOf(context);
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
@@ -78,12 +81,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
           bottom: false,
           child: Column(
             children: [
-              _buildHeader(theme),
+              _buildHeader(theme, pal),
               Expanded(
                 child: ListView(
                   padding: EdgeInsets.fromLTRB(
                     AppTheme.spaceLG,
-                    AppTheme.spaceMD,
+                    AppTheme.spaceSM,
                     AppTheme.spaceLG,
                     48 + MediaQuery.paddingOf(context).bottom,
                   ),
@@ -96,60 +99,133 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     const SizedBox(height: AppTheme.spaceMD),
                     _AccentCard(onCustomize: _openAccentSheet),
                     const SizedBox(height: AppTheme.spaceMD),
-                    _ToggleTile(
-                      icon: Icons.auto_awesome_rounded,
-                      title: 'Aurora ambience',
-                      subtitle: 'Drifting glows behind the glass',
-                      value: HitSettings.I.aurora.value,
-                      onChanged: (v) {
-                        if (v == null) return;
-                        HitHaptics.selectionClick();
-                        HitSettings.I.setAurora(v);
-                      },
-                    ),
-                    const SectionHeader('FEEL'),
-                    _ToggleTile(
-                      icon: Icons.vibration_rounded,
-                      title: 'Haptics',
-                      subtitle: 'Tap feedback on every action',
-                      value: HitSettings.I.haptics.value,
-                      onChanged: (v) {
-                        if (v == null) return;
-                        HitHaptics.selectionClick();
-                        HitSettings.I.setHaptics(v);
-                      },
-                    ),
-                    const SectionHeader('UPDATES'),
-                    _ActionTile(
-                      icon: Icons.system_update_alt_rounded,
-                      title: 'Check for updates',
-                      subtitle: 'Latest release from GitHub',
-                      trailing: Icon(
-                        Icons.chevron_right_rounded,
-                        size: 22,
-                        color: AppTheme.textMuted,
+                    GlassCard(
+                      padding: EdgeInsets.zero,
+                      child: Column(
+                        children: [
+                          _ToggleRow(
+                            icon: Icons.blur_on_rounded,
+                            title: 'Ambient wash',
+                            subtitle: 'Subtle tint along the top edge',
+                            value: HitSettings.I.aurora.value,
+                            onChanged: (v) {
+                              HitHaptics.selectionClick();
+                              HitSettings.I.setAurora(v);
+                            },
+                          ),
+                          Divider(height: 1, color: pal.hairline, indent: 52),
+                          _ToggleRow(
+                            icon: Icons.vibration_rounded,
+                            title: 'Haptics',
+                            subtitle: 'Tactile feedback on actions',
+                            value: HitSettings.I.haptics.value,
+                            onChanged: (v) {
+                              HitHaptics.selectionClick();
+                              HitSettings.I.setHaptics(v);
+                            },
+                          ),
+                        ],
                       ),
-                      onTap: () {
-                        HitHaptics.selectionClick();
-                        UpdateChecker.maybeCheckAndPrompt(context,
-                            force: true);
-                      },
                     ),
+                    const SectionHeader('DATA & UPDATES'),
+                    GlassCard(
+                      padding: EdgeInsets.zero,
+                      child: Column(
+                        children: [
+                          _ActionRow(
+                            icon: Icons.backup_outlined,
+                            title: 'Backup & restore',
+                            subtitle: 'Export or restore local data',
+                            onTap: () {
+                              HitHaptics.selectionClick();
+                              Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => const BackupScreen(),
+                                ),
+                              );
+                            },
+                          ),
+                          Divider(height: 1, color: pal.hairline, indent: 52),
+                          _ActionRow(
+                            icon: Icons.system_update_alt_rounded,
+                            title: 'Check for updates',
+                            subtitle: 'Latest release on GitHub',
+                            onTap: () {
+                              HitHaptics.selectionClick();
+                              UpdateChecker.maybeCheckAndPrompt(
+                                context,
+                                force: true,
+                              );
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (AuthService.instance.isSupabaseReady) ...[
+                      const SectionHeader('ACCOUNT'),
+                      GlassCard(
+                        padding: EdgeInsets.zero,
+                        child: _ActionRow(
+                          icon: AuthService.instance.isSignedIn
+                              ? Icons.logout_rounded
+                              : Icons.login_rounded,
+                          title: AuthService.instance.isSignedIn
+                              ? 'Sign out'
+                              : 'Sign in with Email or Google',
+                          subtitle: AuthService.instance.isSignedIn
+                              ? (AuthService.instance.currentUser?.email ??
+                                  'Signed in')
+                              : 'Sync Arena stats & friends',
+                          onTap: () async {
+                            HitHaptics.selectionClick();
+                            if (AuthService.instance.isSignedIn) {
+                              await AuthService.instance.signOut();
+                            } else {
+                              AuthService.instance.leaveGuestMode();
+                            }
+                            if (context.mounted) Navigator.of(context).pop();
+                          },
+                        ),
+                      ),
+                    ],
                     const SectionHeader('ABOUT'),
-                    const _VersionTile(),
-                    _ActionTile(
-                      icon: Icons.code_rounded,
-                      title: 'View on GitHub',
-                      subtitle: 'Source code & releases',
-                      trailing: Icon(
-                        Icons.chevron_right_rounded,
-                        size: 22,
-                        color: AppTheme.textMuted,
+                    GlassCard(
+                      padding: EdgeInsets.zero,
+                      child: Column(
+                        children: [
+                          const _VersionRow(),
+                          Divider(height: 1, color: pal.hairline, indent: 52),
+                          _ActionRow(
+                            icon: Icons.code_rounded,
+                            title: 'View on GitHub',
+                            subtitle: 'Source code & releases',
+                            onTap: _openRepo,
+                          ),
+                          Divider(height: 1, color: pal.hairline, indent: 52),
+                          _ActionRow(
+                            icon: Icons.fitness_center_rounded,
+                            title: 'Exercise data by RepDB',
+                            subtitle: 'repdb.co · Illustrations & form cues',
+                            onTap: () => SecureLauncher.open(
+                              context,
+                              'https://repdb.co',
+                            ),
+                          ),
+                        ],
                       ),
-                      onTap: _openRepo,
                     ),
                     const SizedBox(height: AppTheme.space2XL),
-                    _buildFooter(theme),
+                    Center(
+                      child: Text(
+                        'HITFINITY · OFFLINE-FIRST FITNESS',
+                        style: TextStyle(
+                          fontSize: 10,
+                          letterSpacing: 1.6,
+                          fontWeight: FontWeight.w700,
+                          color: pal.textMuted,
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -160,7 +236,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _buildHeader(ThemeData theme) {
+  Widget _buildHeader(ThemeData theme, HitPalette pal) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppTheme.spaceLG,
@@ -176,7 +252,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               Navigator.of(context).maybePop();
             },
           ),
-          const SizedBox(width: AppTheme.spaceMD),
+          const SizedBox(width: AppTheme.spaceSM),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -185,34 +261,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   'Settings',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleLarge
-                      ?.copyWith(fontWeight: FontWeight.w800),
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: pal.text,
+                  ),
                 ),
-                const SizedBox(height: 2),
                 Text(
-                  'Make it yours',
+                  'Appearance, data & preferences',
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+                    color: pal.textMuted,
                   ),
                 ),
               ],
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildFooter(ThemeData theme) {
-    return Center(
-      child: Text(
-        'HITFINITY · TRAIN WITH INTENT',
-        style: TextStyle(
-          fontSize: 10,
-          letterSpacing: 2,
-          fontWeight: FontWeight.w700,
-          color: theme.colorScheme.onSurfaceVariant,
-        ),
       ),
     );
   }
@@ -234,12 +297,12 @@ class _ThemeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final labels = const ['System', 'Dark', 'AMOLED', 'Light'];
+    final pal = AppTheme.paletteOf(context);
+    const labels = ['System', 'Dark', 'AMOLED', 'Light'];
 
     return GlassCard(
       padding: const EdgeInsets.symmetric(
-        horizontal: AppTheme.spaceLG,
+        horizontal: AppTheme.spaceMD,
         vertical: AppTheme.space2XS,
       ),
       child: Column(
@@ -247,31 +310,27 @@ class _ThemeCard extends StatelessWidget {
           for (var i = 0; i < labels.length; i++) ...[
             _ThemeOptionRow(
               label: labels[i],
-              swatch: _swatchFor(i),
+              swatch: _ModePreview(mode: i),
               selected: active == i,
               onTap: () => onSelect(i),
             ),
             if (i < labels.length - 1)
               Divider(
                 height: 1,
-                color: AppTheme.hairline(theme.brightness),
-                indent: 52,
+                color: pal.hairline,
+                indent: 50,
               ),
           ],
         ],
       ),
     );
   }
-
-  Widget _swatchFor(int i) => _ModePreview(mode: i);
-
 }
 
 class _ModePreview extends StatelessWidget {
   const _ModePreview({required this.mode});
 
   final int mode;
-
   static const double _size = 36;
 
   @override
@@ -281,13 +340,13 @@ class _ModePreview extends StatelessWidget {
       width: _size,
       height: _size,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(11),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(
           color: isLight ? AppTheme.hairlineLight : AppTheme.hairlineDark,
         ),
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(9),
         child: mode == 0 ? _systemTile() : _appTile(),
       ),
     );
@@ -295,17 +354,14 @@ class _ModePreview extends StatelessWidget {
 
   Widget _appTile() {
     final isLight = mode == 3;
-
     final bg = isLight
         ? AppTheme.lightPaper
         : (mode == 2 ? AppTheme.canvasDeep : AppTheme.canvas);
-
     final card = isLight
         ? AppTheme.lightPaperHi
         : (mode == 2
             ? Color.lerp(Colors.black, AppTheme.surface, 0.65)!
             : AppTheme.surface);
-
     final line = isLight ? AppTheme.lightInkMuted : AppTheme.textMuted;
 
     return Container(
@@ -322,7 +378,8 @@ class _ModePreview extends StatelessWidget {
               color: card,
               borderRadius: BorderRadius.circular(4),
               border: Border.all(
-                color: isLight ? AppTheme.hairlineLight : AppTheme.hairlineDark,
+                color:
+                    isLight ? AppTheme.hairlineLight : AppTheme.hairlineDark,
               ),
             ),
             child: Column(
@@ -338,7 +395,7 @@ class _ModePreview extends StatelessWidget {
             width: 19,
             height: 5,
             decoration: BoxDecoration(
-              gradient: AppTheme.limeMint,
+              color: AppTheme.lime,
               borderRadius: BorderRadius.circular(2.5),
             ),
           ),
@@ -386,7 +443,7 @@ class _ModePreview extends StatelessWidget {
             width: 9,
             height: 4,
             decoration: BoxDecoration(
-              gradient: AppTheme.limeMint,
+              color: AppTheme.lime,
               borderRadius: BorderRadius.circular(2),
             ),
           ),
@@ -414,11 +471,12 @@ class _ThemeOptionRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    final pal = AppTheme.paletteOf(context);
+    return InkWell(
       onTap: onTap,
+      borderRadius: BorderRadius.circular(AppTheme.radiusMD),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppTheme.spaceMD),
+        padding: const EdgeInsets.symmetric(vertical: 12),
         child: Row(
           children: [
             swatch,
@@ -427,22 +485,26 @@ class _ThemeOptionRow extends StatelessWidget {
               child: subtitle == null
                   ? Text(
                       label,
-                      style: theme.textTheme.titleSmall
-                          ?.copyWith(fontWeight: FontWeight.w700),
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: pal.text,
+                      ),
                     )
                   : Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           label,
-                          style: theme.textTheme.titleSmall
-                              ?.copyWith(fontWeight: FontWeight.w700),
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: pal.text,
+                          ),
                         ),
-                        const SizedBox(height: 2),
+                        const SizedBox(height: 1),
                         Text(
                           subtitle!,
                           style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
+                            color: pal.textMuted,
                           ),
                         ),
                       ],
@@ -450,20 +512,17 @@ class _ThemeOptionRow extends StatelessWidget {
             ),
             AnimatedContainer(
               duration: const Duration(milliseconds: 180),
-              width: 24,
-              height: 24,
+              width: 22,
+              height: 22,
               decoration: BoxDecoration(
-                color: selected ? AppTheme.lime : Colors.transparent,
+                color: selected ? pal.accent : Colors.transparent,
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: selected
-                      ? AppTheme.lime
-                      : AppTheme.hairline(theme.brightness),
+                  color: selected ? pal.accent : pal.hairline,
                 ),
               ),
               child: selected
-                  ?       Icon(Icons.check_rounded,
-                      size: 15, color: AppTheme.ink)
+                  ? Icon(Icons.check_rounded, size: 14, color: pal.onAccent)
                   : null,
             ),
           ],
@@ -473,8 +532,8 @@ class _ThemeOptionRow extends StatelessWidget {
   }
 }
 
-class _ToggleTile extends StatelessWidget {
-  const _ToggleTile({
+class _ToggleRow extends StatelessWidget {
+  const _ToggleRow({
     required this.icon,
     required this.title,
     required this.subtitle,
@@ -486,15 +545,20 @@ class _ToggleTile extends StatelessWidget {
   final String title;
   final String subtitle;
   final bool value;
-  final ValueChanged<bool?> onChanged;
+  final ValueChanged<bool> onChanged;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return GlassCard(
+    final pal = AppTheme.paletteOf(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppTheme.spaceMD,
+        vertical: 10,
+      ),
       child: Row(
         children: [
-          _Medallion(icon: icon),
+          Icon(icon, size: 20, color: pal.accentText),
           const SizedBox(width: AppTheme.spaceMD),
           Expanded(
             child: Column(
@@ -502,14 +566,15 @@ class _ToggleTile extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: theme.textTheme.titleSmall
-                      ?.copyWith(fontWeight: FontWeight.w700),
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: pal.text,
+                  ),
                 ),
-                const SizedBox(height: 2),
                 Text(
                   subtitle,
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+                    color: pal.textMuted,
                   ),
                 ),
               ],
@@ -525,69 +590,77 @@ class _ToggleTile extends StatelessWidget {
   }
 }
 
-class _ActionTile extends StatelessWidget {
-  const _ActionTile({
+class _ActionRow extends StatelessWidget {
+  const _ActionRow({
     required this.icon,
     required this.title,
     required this.subtitle,
-    this.trailing,
     this.onTap,
   });
 
   final IconData icon;
   final String title;
   final String subtitle;
-  final Widget? trailing;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return GlassCard(
+    final pal = AppTheme.paletteOf(context);
+    return InkWell(
       onTap: onTap,
-      child: Row(
-        children: [
-          _Medallion(icon: icon),
-          const SizedBox(width: AppTheme.spaceMD),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: theme.textTheme.titleSmall
-                      ?.copyWith(fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppTheme.spaceMD,
+          vertical: 14,
+        ),
+        child: Row(
+          children: [
+            Icon(icon, size: 20, color: pal.accentText),
+            const SizedBox(width: AppTheme.spaceMD),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: pal.text,
+                    ),
                   ),
-                ),
-              ],
+                  Text(
+                    subtitle,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: pal.textMuted,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-          if (trailing != null) ...[
-            const SizedBox(width: AppTheme.spaceSM),
-            trailing!,
+            Icon(Icons.chevron_right_rounded, size: 20, color: pal.textMuted),
           ],
-        ],
+        ),
       ),
     );
   }
 }
 
-class _VersionTile extends StatelessWidget {
-  const _VersionTile();
+class _VersionRow extends StatelessWidget {
+  const _VersionRow();
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return GlassCard(
+    final pal = AppTheme.paletteOf(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppTheme.spaceMD,
+        vertical: 14,
+      ),
       child: Row(
         children: [
-          const _Medallion(icon: Icons.verified_rounded),
+          Icon(Icons.verified_outlined, size: 20, color: pal.accentText),
           const SizedBox(width: AppTheme.spaceMD),
           Expanded(
             child: Column(
@@ -595,14 +668,15 @@ class _VersionTile extends StatelessWidget {
               children: [
                 Text(
                   'Version',
-                  style: theme.textTheme.titleSmall
-                      ?.copyWith(fontWeight: FontWeight.w700),
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: pal.text,
+                  ),
                 ),
-                const SizedBox(height: 2),
                 Text(
-                  'The build on this phone',
+                  'Installed build',
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+                    color: pal.textMuted,
                   ),
                 ),
               ],
@@ -616,7 +690,7 @@ class _VersionTile extends StatelessWidget {
                 v == null ? '…' : 'v$v',
                 style: theme.textTheme.titleSmall?.copyWith(
                   fontWeight: FontWeight.w800,
-                  color: theme.colorScheme.primary,
+                  color: pal.accentText,
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               );
@@ -628,29 +702,6 @@ class _VersionTile extends StatelessWidget {
   }
 }
 
-class _Medallion extends StatelessWidget {
-  const _Medallion({required this.icon});
-
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Container(
-      width: 42,
-      height: 42,
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest,
-        shape: BoxShape.circle,
-        border: Border.all(
-          color: AppTheme.hairline(theme.brightness),
-        ),
-      ),
-      child: Icon(icon, size: 20, color: theme.colorScheme.primary),
-    );
-  }
-}
-
 class _BackBubble extends StatelessWidget {
   const _BackBubble({required this.onTap});
 
@@ -658,26 +709,23 @@ class _BackBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final pal = AppTheme.paletteOf(context);
     return Material(
-      color: Colors.transparent,
+      color: pal.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppTheme.radiusMD),
+        side: BorderSide(color: pal.hairline),
+      ),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
-        borderRadius: BorderRadius.circular(999),
         onTap: onTap,
-        child: Container(
-          width: 42,
-          height: 42,
-          decoration: BoxDecoration(
-            color: theme.colorScheme.surfaceContainerHighest,
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: AppTheme.hairline(theme.brightness),
-            ),
-          ),
+        child: SizedBox(
+          width: 40,
+          height: 40,
           child: Icon(
             Icons.arrow_back_rounded,
-            size: 20,
-            color: theme.colorScheme.onSurfaceVariant,
+            size: 19,
+            color: pal.text,
           ),
         ),
       ),
@@ -692,20 +740,20 @@ class _AccentCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final pal = AppTheme.paletteOf(context);
     final custom = HitSettings.I.accentColor;
 
     return GlassCard(
       padding: const EdgeInsets.symmetric(
-        horizontal: AppTheme.spaceLG,
+        horizontal: AppTheme.spaceMD,
         vertical: AppTheme.space2XS,
       ),
       child: Column(
         children: [
           _ThemeOptionRow(
             label: 'Hitfinity lime',
-            subtitle: 'The signature look',
-            swatch: _AccentSwatch(color: AppTheme.limeDefault),
+            subtitle: 'Default accent palette',
+            swatch: const _AccentSwatch(color: AppTheme.limeDefault),
             selected: custom == null,
             onTap: () {
               HitHaptics.selectionClick();
@@ -714,13 +762,13 @@ class _AccentCard extends StatelessWidget {
           ),
           Divider(
             height: 1,
-            color: AppTheme.hairline(theme.brightness),
-            indent: 48,
+            color: pal.hairline,
+            indent: 50,
           ),
           _ThemeOptionRow(
-            label: 'Custom colour',
+            label: 'Custom accent',
             subtitle: custom == null
-                ? 'Any hue — the whole app re-tints'
+                ? 'Pick any colour to tint the interface'
                 : '#${_hex(custom)} · tap to change',
             swatch: _AccentSwatch(color: custom, rainbow: custom == null),
             selected: custom != null,
@@ -740,24 +788,25 @@ class _AccentSwatch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final pal = AppTheme.paletteOf(context);
     final c = color;
     return Container(
-      width: 34,
-      height: 34,
+      width: 36,
+      height: 36,
       decoration: BoxDecoration(
         gradient: rainbow
             ? const LinearGradient(
                 colors: [
                   Color(0xFFA6F511),
                   Color(0xFF34E5B0),
-                  Color(0xFF7DB2FF),
-                  Color(0xFFD946EF),
+                  Color(0xFF38BDF8),
+                  Color(0xFFE14B2E),
                 ],
               )
             : null,
         color: rainbow ? null : (c ?? AppTheme.limeDefault),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppTheme.hairlineDark),
+        border: Border.all(color: pal.hairline),
       ),
       child: Center(
         child: Container(
@@ -789,10 +838,8 @@ class _AccentPickerSheetState extends State<_AccentPickerSheet> {
     Color(0xFF34E5B0),
     Color(0xFF14B8A6),
     Color(0xFF38BDF8),
+    Color(0xFF3B82F6),
     Color(0xFF6366F1),
-    Color(0xFF8B5CF6),
-    Color(0xFFD946EF),
-    Color(0xFFF472B6),
     Color(0xFFE14B2E),
     Color(0xFFF97316),
     Color(0xFFFBBF68),
@@ -859,16 +906,15 @@ class _AccentPickerSheetState extends State<_AccentPickerSheet> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final pal = AppTheme.paletteOf(context);
     final c = _preview;
 
     return Padding(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.viewInsetsOf(context).bottom,
-      ),
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(
           AppTheme.spaceLG,
-          AppTheme.space2XS,
+          AppTheme.spaceSM,
           AppTheme.spaceLG,
           AppTheme.spaceLG,
         ),
@@ -877,48 +923,40 @@ class _AccentPickerSheetState extends State<_AccentPickerSheet> {
           children: [
             Center(
               child: Container(
-                width: 44,
+                width: 40,
                 height: 4,
-                margin: const EdgeInsets.only(bottom: AppTheme.spaceLG),
+                margin: const EdgeInsets.only(bottom: AppTheme.spaceMD),
                 decoration: BoxDecoration(
-                  color:
-                      theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
+                  color: pal.track,
                   borderRadius: BorderRadius.circular(99),
                 ),
               ),
             ),
             Text(
-              'Custom colour theme',
-              style: theme.textTheme.titleLarge
-                  ?.copyWith(fontWeight: FontWeight.w800),
+              'Custom accent colour',
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w800,
+                color: pal.text,
+              ),
             ),
             const SizedBox(height: 2),
             Text(
-              'Slide, let go — the whole skin re-tints',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
+              'Choose any hue to re-tint the entire interface',
+              style: theme.textTheme.bodySmall?.copyWith(color: pal.textMuted),
             ),
             const SizedBox(height: AppTheme.spaceLG),
-
             Row(
               children: [
                 Container(
-                  width: 64,
-                  height: 64,
+                  width: 52,
+                  height: 52,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    gradient: AppTheme.gradientOf(c),
-                    boxShadow: [
-                      BoxShadow(
-                        color: c.withValues(alpha: 0.35),
-                        blurRadius: 22,
-                        offset: const Offset(0, 6),
-                      ),
-                    ],
+                    color: c,
+                    border: Border.all(color: pal.hairline),
                   ),
                 ),
-                const SizedBox(width: AppTheme.spaceLG),
+                const SizedBox(width: AppTheme.spaceMD),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -927,14 +965,14 @@ class _AccentPickerSheetState extends State<_AccentPickerSheet> {
                         '#${_hex(c)}',
                         style: theme.textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.w800,
+                          color: pal.text,
                           fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
-                      const SizedBox(height: 6),
                       Text(
-                        'text auto-adjusts for contrast',
+                        'Text contrast adjusts automatically',
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
+                          color: pal.textMuted,
                         ),
                       ),
                     ],
@@ -950,11 +988,11 @@ class _AccentPickerSheetState extends State<_AccentPickerSheet> {
                     borderRadius: BorderRadius.circular(99),
                   ),
                   child: Text(
-                    'TEXT',
+                    'SAMPLE',
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w800,
-                      letterSpacing: 1.2,
+                      letterSpacing: 0.8,
                       color: AppTheme.onColor(c),
                     ),
                   ),
@@ -962,14 +1000,13 @@ class _AccentPickerSheetState extends State<_AccentPickerSheet> {
               ],
             ),
             const SizedBox(height: AppTheme.spaceLG),
-
             Text(
-              'QUICK PICKS',
+              'PRESETS',
               style: TextStyle(
                 fontSize: 10,
-                letterSpacing: 2,
+                letterSpacing: 1.4,
                 fontWeight: FontWeight.w700,
-                color: theme.colorScheme.onSurfaceVariant,
+                color: pal.textMuted,
               ),
             ),
             const SizedBox(height: AppTheme.spaceSM),
@@ -986,8 +1023,7 @@ class _AccentPickerSheetState extends State<_AccentPickerSheet> {
               ],
             ),
             const SizedBox(height: AppTheme.spaceLG),
-
-            _sliderLabel(theme, 'HUE'),
+            _sliderLabel(pal, 'HUE'),
             _GradientSlider(
               value: _hue,
               max: 360,
@@ -996,7 +1032,7 @@ class _AccentPickerSheetState extends State<_AccentPickerSheet> {
               onChangeEnd: (_) => _apply(),
             ),
             const SizedBox(height: AppTheme.spaceMD),
-            _sliderLabel(theme, 'SATURATION'),
+            _sliderLabel(pal, 'SATURATION'),
             _GradientSlider(
               value: _sat,
               max: 1,
@@ -1008,7 +1044,7 @@ class _AccentPickerSheetState extends State<_AccentPickerSheet> {
               onChangeEnd: (_) => _apply(),
             ),
             const SizedBox(height: AppTheme.spaceMD),
-            _sliderLabel(theme, 'BRIGHTNESS'),
+            _sliderLabel(pal, 'BRIGHTNESS'),
             _GradientSlider(
               value: _val,
               max: 1,
@@ -1021,7 +1057,6 @@ class _AccentPickerSheetState extends State<_AccentPickerSheet> {
               onChangeEnd: (_) => _apply(),
             ),
             const SizedBox(height: AppTheme.spaceXL),
-
             Row(
               children: [
                 TextButton(
@@ -1035,8 +1070,8 @@ class _AccentPickerSheetState extends State<_AccentPickerSheet> {
                       _apply();
                       Navigator.of(context).pop();
                     },
-                    icon: const Icon(Icons.check_rounded),
-                    label: const Text('Set theme'),
+                    icon: const Icon(Icons.check_rounded, size: 18),
+                    label: const Text('Apply theme'),
                   ),
                 ),
               ],
@@ -1047,16 +1082,16 @@ class _AccentPickerSheetState extends State<_AccentPickerSheet> {
     );
   }
 
-  Widget _sliderLabel(ThemeData theme, String label) {
+  Widget _sliderLabel(HitPalette pal, String label) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: Text(
         label,
         style: TextStyle(
           fontSize: 10,
-          letterSpacing: 2,
+          letterSpacing: 1.4,
           fontWeight: FontWeight.w700,
-          color: theme.colorScheme.onSurfaceVariant,
+          color: pal.textMuted,
         ),
       ),
     );
@@ -1076,29 +1111,20 @@ class _PresetDot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final pal = AppTheme.paletteOf(context);
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 150),
-        width: 38,
-        height: 38,
+        width: 36,
+        height: 36,
         decoration: BoxDecoration(
           color: color,
           shape: BoxShape.circle,
           border: Border.all(
-            color: selected
-                ? Colors.white
-                : Colors.black.withValues(alpha: 0.25),
+            color: selected ? pal.text : pal.hairline,
             width: selected ? 2.5 : 1,
           ),
-          boxShadow: selected
-              ? [
-                  BoxShadow(
-                    color: color.withValues(alpha: 0.5),
-                    blurRadius: 12,
-                  ),
-                ]
-              : null,
         ),
       ),
     );
@@ -1124,6 +1150,7 @@ class _GradientSlider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final pal = AppTheme.paletteOf(context);
     return LayoutBuilder(
       builder: (context, constraints) {
         final w = constraints.maxWidth;
@@ -1138,36 +1165,27 @@ class _GradientSlider extends StatelessWidget {
               onChanged(_from(d.localPosition.dx, w)),
           onHorizontalDragEnd: (_) => onChangeEnd(value),
           child: Container(
-            height: 34,
+            height: 32,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(999),
               gradient: LinearGradient(colors: colors),
-              border: Border.all(
-                color: AppTheme.hairline(Theme.of(context).brightness),
-              ),
+              border: Border.all(color: pal.hairline),
             ),
             child: Stack(
               alignment: Alignment.centerLeft,
               children: [
                 Positioned(
-                  left:
-                      (w - 26) * (max == 0 ? 0 : (value / max).clamp(0.0, 1.0)),
+                  left: (w - 24) * (max == 0 ? 0 : (value / max).clamp(0.0, 1.0)),
                   child: Container(
-                    width: 26,
-                    height: 26,
+                    width: 24,
+                    height: 24,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: Colors.white,
                       border: Border.all(
                         color: Colors.black.withValues(alpha: 0.3),
-                        width: 3,
+                        width: 2.5,
                       ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.35),
-                          blurRadius: 6,
-                        ),
-                      ],
                     ),
                   ),
                 ),

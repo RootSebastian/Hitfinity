@@ -13,6 +13,12 @@ class HitSettings {
   static const String _kHaptics = 'hit.haptics';
   static const String _kAccent = 'hit.accent';
 
+  // Marathon / race feature keys.
+  static const String _kRaceName = 'hit.race.name';
+  static const String _kRaceDate = 'hit.race.date';
+  static const String _kRaceDistance = 'hit.race.distanceKm';
+  static const String _kRaceTarget = 'hit.race.targetSeconds';
+
   static const int kAccentNone = -1;
 
   SharedPreferences? _p;
@@ -28,11 +34,32 @@ class HitSettings {
 
   final ValueNotifier<int> accent = ValueNotifier<int>(kAccentNone);
 
+  /// The race the athlete is training for. Null fields mean the
+  /// race is not set up yet (name empty / date in the past).
+  final ValueNotifier<String> raceName =
+      ValueNotifier<String>('');
+  final ValueNotifier<DateTime?> raceDate =
+      ValueNotifier<DateTime?>(null);
+  final ValueNotifier<double> raceDistanceKm =
+      ValueNotifier<double>(42.2);
+  /// Goal finish time in seconds; 0 means "just finish".
+  final ValueNotifier<int> raceTargetSeconds =
+      ValueNotifier<int>(0);
+
   Color? get accentColor =>
       accent.value == kAccentNone ? null : Color(accent.value);
 
-  Listenable get listenable =>
-      Listenable.merge([mode, amoled, aurora, haptics, accent]);
+  Listenable get listenable => Listenable.merge([
+        mode,
+        amoled,
+        aurora,
+        haptics,
+        accent,
+        raceName,
+        raceDate,
+        raceDistanceKm,
+        raceTargetSeconds,
+      ]);
 
   Future<void> load() async {
     _p = await SharedPreferences.getInstance();
@@ -46,6 +73,14 @@ class HitSettings {
     final a = _p!.getInt(_kAccent);
     accent.value =
         (a == null || a < kAccentNone || a > 0xFFFFFFFF) ? kAccentNone : a;
+
+    raceName.value = _p!.getString(_kRaceName) ?? '';
+    final ms = _p!.getInt(_kRaceDate);
+    raceDate.value = ms == null || ms <= 0 ? null : DateTime.fromMillisecondsSinceEpoch(ms);
+    final km = _p!.getDouble(_kRaceDistance);
+    raceDistanceKm.value = (km == null || km <= 0) ? 42.2 : km;
+    final tgt = _p!.getInt(_kRaceTarget);
+    raceTargetSeconds.value = tgt == null || tgt < 0 ? 0 : tgt;
   }
 
   void setMode(ThemeMode value) {
@@ -76,6 +111,31 @@ class HitSettings {
   void clearAccent() {
     accent.value = kAccentNone;
     _p?.setInt(_kAccent, kAccentNone);
+  }
+
+  // ── Race ─────────────────────────────────────────
+
+  void setRace(String name, DateTime date, double distanceKm,
+      int targetSeconds) {
+    raceName.value = name;
+    raceDate.value = date;
+    raceDistanceKm.value = distanceKm;
+    raceTargetSeconds.value = targetSeconds;
+    _p?.setString(_kRaceName, name);
+    _p?.setInt(_kRaceDate, date.millisecondsSinceEpoch);
+    _p?.setDouble(_kRaceDistance, distanceKm);
+    _p?.setInt(_kRaceTarget, targetSeconds);
+  }
+
+  void clearRace() {
+    raceName.value = '';
+    raceDate.value = null;
+    raceDistanceKm.value = 42.2;
+    raceTargetSeconds.value = 0;
+    _p?.remove(_kRaceName);
+    _p?.remove(_kRaceDate);
+    _p?.remove(_kRaceDistance);
+    _p?.remove(_kRaceTarget);
   }
 }
 

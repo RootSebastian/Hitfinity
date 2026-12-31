@@ -3,50 +3,71 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Hitfinity — Train with intent</title>
-<meta name="description" content="Hitfinity is an open-source fitness tracker for Android and Linux. Workouts, weekly planning, GPS walks, nutrition, and hydration — one app, zero accounts.">
-<meta name="theme-color" content="#0A0E08">
+<title>Hitfinity v2.0 — Train, Compete, Outlift | Open-Source Fitness OS</title>
+<meta name="description" content="Hitfinity v2.0 is an open-source fitness app for Android, iOS, and Linux. Log sets with 85+ RepDB form demos, track live Banister Readiness, compete in 1v1 Arena duels, and manage diet &amp; GPS walks.">
+<meta name="keywords" content="Hitfinity, open source fitness app, gym tracker apk, workout logger, 1v1 gym duels, fitness readiness score, macro tracker, GPS walk tracker, Flutter fitness app">
+<meta name="author" content="RootSebastian">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#060904">
+<link rel="canonical" href="https://rootsebastian.github.io/Hitfinity/">
 
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://rootsebastian.github.io/Hitfinity/">
+<meta property="og:title" content="Hitfinity v2.0 — Train, Compete, Outlift">
+<meta property="og:description" content="Open-source athletic performance app with RepDB form demos, live Readiness telemetry, 1v1 Arena duels, unified Diet &amp; Body tracking, and GPS walks.">
+<meta property="og:image" content="https://rootsebastian.github.io/Hitfinity/site_shots/shot_phone.png">
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Hitfinity v2.0 — Train, Compete, Outlift">
+<meta name="twitter:description" content="Log sets with RepDB form demos, track live Readiness, and battle friends in 1v1 Arena duels. Android, iOS &amp; Linux.">
+<meta name="twitter:image" content="https://rootsebastian.github.io/Hitfinity/site_shots/shot_phone.png">
+
+<link rel="icon" type="image/png" href="assets/icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,800&family=Barlow:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Hitfinity",
+  "operatingSystem": "Android, iOS, Linux",
+  "applicationCategory": "HealthApplication",
+  "softwareVersion": "2.0.0",
+  "license": "https://opensource.org/licenses/MIT",
+  "url": "https://rootsebastian.github.io/Hitfinity/",
+  "downloadUrl": "https://github.com/RootSebastian/Hitfinity/releases",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "description": "Open-source fitness and athletic performance tracker with RepDB exercise form demos, live Readiness telemetry, 1v1 Arena duels, unified diet & body tracking, and GPS walks."
+}
+</script>
 
 <style>
-/* ═══════════════════════════════════════════════════
-   HITFINITY DESIGN SYSTEM · GEN-Z SKIN ("NEON GYM")
-   Signature lime on deep green-black · lime→mint energy
-   gradients · hairline glass cards · ambient aurora ·
-   Space Grotesk everywhere.
-   ═══════════════════════════════════════════════════ */
 :root {
-  --accent: #A6F511;
-  --accent-soft: rgba(166, 245, 17, 0.12);
-  --bg: #0A0E08;
-  --bg-deep: #060904;
-  --surface: #141A10;
-  --surface-high: #1B2317;
-  --track: #232C1E;
-  --hairline: rgba(255, 255, 255, 0.09);
+  --bg: #070A05;
+  --bg-deep: #040603;
+  --surface: #11170E;
+  --surface-alt: #182014;
+  --track: #222B1D;
+  --hairline: rgba(255, 255, 255, 0.08);
   --hairline-strong: rgba(255, 255, 255, 0.16);
-  --text: #EDF2E4;
-  --text-muted: #8A9484;
-  --text-faint: #5E6858;
+  --text: #EFF4E6;
+  --text-muted: #8B9685;
   --lime: #A6F511;
-  --lime-soft: #CDFF66;
   --mint: #34E5B0;
-  --coral: #E14B2E;
   --sky: #7DB2FF;
+  --coral: #E14B2E;
   --sun: #FBBF68;
-  --ink: #0B0F0A;
-  --grad: linear-gradient(135deg, #8FE830 0%, #34E5B0 100%);
-  --radius: 24px;
-  --font-display: 'Space Grotesk', sans-serif;
-  --font-body: 'Space Grotesk', sans-serif;
+  --ink: #080B06;
+  --grad: linear-gradient(135deg, #A6F511 0%, #34E5B0 100%);
+  --font-display: 'Barlow Condensed', sans-serif;
+  --font-body: 'Barlow', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
-
-html { scroll-behavior: smooth; }
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
 
 body {
   background: var(--bg);
@@ -60,1613 +81,1082 @@ body {
 
 ::selection { background: var(--lime); color: var(--ink); }
 
-::-webkit-scrollbar { width: 10px; }
-::-webkit-scrollbar-track { background: var(--bg); }
-::-webkit-scrollbar-thumb { background: var(--track); border-radius: 999px; }
-::-webkit-scrollbar-thumb:hover { background: #34402C; }
+.grid-bg {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    linear-gradient(to right, rgba(166, 245, 17, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(166, 245, 17, 0.03) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse 80% 60% at 50% 20%, #000 30%, transparent 100%);
+}
 
-:focus-visible { outline: 2px solid rgba(166, 245, 17, 0.6); outline-offset: 2px; }
-
-h1, h2, h3, h4 {
-  font-family: var(--font-display);
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 1.05;
+.scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 2.5px;
+  background: var(--grad);
+  transform-origin: left center;
+  transform: scaleX(0);
+  z-index: 100;
 }
 
 .container {
-  max-width: 1180px;
+  position: relative;
+  z-index: 1;
+  max-width: 1200px;
   margin: 0 auto;
-  padding: 0 32px;
+  padding: 0 28px;
 }
 
-/* ─── Utility ────────────────────────────────────── */
-.eyebrow {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.25em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-}
-
-.accent { color: var(--lime); }
-
-.rule {
-  height: 1px;
-  background: var(--hairline);
-  flex: 1;
-}
-
-/* ─── Ambient aurora (mirrors aurora_background.dart) ── */
-.aurora {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  overflow: hidden;
-}
-
-.aurora i {
-  position: absolute;
-  display: block;
-  border-radius: 50%;
-  will-change: transform;
-}
-
-/* 1 · Signature lime — upper left, the "sunrise" of the skin */
-.aurora .a1 {
-  width: 95vmax; height: 95vmax;
-  left: -28vw; top: -35vh;
-  background: radial-gradient(circle, rgba(166, 245, 17, 0.10) 0%, rgba(166, 245, 17, 0) 65%);
-  animation: drift1 30s ease-in-out infinite alternate;
-}
-
-/* 2 · Mint — right flank, the cool counterweight */
-.aurora .a2 {
-  width: 72vmax; height: 72vmax;
-  right: -22vw; top: 8vh;
-  background: radial-gradient(circle, rgba(52, 229, 176, 0.07) 0%, rgba(52, 229, 176, 0) 65%);
-  animation: drift2 30s ease-in-out infinite alternate;
-}
-
-/* 3 · Sky whisper — low center, grounds the composition */
-.aurora .a3 {
-  width: 60vmax; height: 60vmax;
-  left: 18vw; bottom: -28vh;
-  background: radial-gradient(circle, rgba(125, 178, 255, 0.05) 0%, rgba(125, 178, 255, 0) 65%);
-  animation: drift3 30s ease-in-out infinite alternate;
-}
-
-@keyframes drift1 { to { transform: translate(7vw, 5vh); } }
-@keyframes drift2 { to { transform: translate(-6vw, 7vh); } }
-@keyframes drift3 { to { transform: translate(8vw, -5vh); } }
-
-/* content sits above the aurora layer */
-header.hero, .marquee-section, section, footer { position: relative; z-index: 1; }
-
-/* ─── Scroll reveal ──────────────────────────────── */
-.reveal {
-  opacity: 0;
-  transform: translateY(28px);
-  transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
-              transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.reveal.visible { opacity: 1; transform: translateY(0); }
-.reveal-d1 { transition-delay: 0.1s; }
-.reveal-d2 { transition-delay: 0.2s; }
-.reveal-d3 { transition-delay: 0.3s; }
-
-/* ═══ NAV ═════════════════════════════════════════ */
-nav {
-  position: fixed;
-  top: 0; left: 0; right: 0;
-  z-index: 100;
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  background: rgba(10, 14, 8, 0.72);
+/* ── Nav ───────────────────────────────────────── */
+.nav {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  background: rgba(7, 10, 5, 0.72);
   border-bottom: 1px solid var(--hairline);
 }
 
 .nav-inner {
-  max-width: 1180px;
-  margin: 0 auto;
-  padding: 0 32px;
-  height: 64px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  height: 70px;
+  gap: 20px;
 }
 
-.logo {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 19px;
-  letter-spacing: -0.02em;
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
   text-decoration: none;
   color: var(--text);
-  display: flex;
-  align-items: center;
-  gap: 10px;
+  font-family: var(--font-display);
+  font-size: 23px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
 }
 
-.logo-mark {
-  width: 26px; height: 26px;
-  background: var(--grad);
-  border-radius: 8px;
-  display: grid;
-  place-items: center;
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 700;
-  box-shadow: 0 4px 14px rgba(166, 245, 17, 0.3);
+.brand img {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  border: 1px solid var(--hairline-strong);
 }
+
+.brand .dot { color: var(--lime); }
 
 .nav-links {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 28px;
 }
 
 .nav-links a {
   color: var(--text-muted);
   text-decoration: none;
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 600;
-  padding: 8px 14px;
-  border-radius: 10px;
-  transition: color 0.2s, background 0.2s;
+  transition: color 0.18s ease;
 }
 
-.nav-links a:hover { color: var(--text); background: var(--surface-high); }
+.nav-links a:hover { color: var(--text); }
 
 .nav-cta {
-  background: var(--lime) !important;
-  color: var(--ink) !important;
-  padding: 8px 18px !important;
-  border-radius: 11px !important;
-  box-shadow: 0 4px 16px rgba(166, 245, 17, 0.25);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border-radius: 999px;
+  background: var(--lime);
+  color: var(--ink);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
-.nav-cta:hover { background: var(--lime-soft) !important; }
+.nav-cta:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 24px rgba(166, 245, 17, 0.25);
+}
 
-/* ═══ HERO ════════════════════════════════════════ */
+/* ── Hero ──────────────────────────────────────── */
 .hero {
   position: relative;
-  padding: 170px 0 100px;
-  overflow: hidden;
+  padding: 84px 0 96px;
 }
 
-.hero-glow {
+.hero-orb {
   position: absolute;
-  width: 700px; height: 700px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(166, 245, 17, 0.14) 0%, transparent 65%);
-  top: -200px; right: -150px;
+  top: -120px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 960px;
+  height: 520px;
+  background:
+    radial-gradient(480px 300px at 30% 45%, rgba(166, 245, 17, 0.15), transparent 70%),
+    radial-gradient(460px 280px at 72% 40%, rgba(52, 229, 176, 0.12), transparent 70%);
+  filter: blur(20px);
   pointer-events: none;
-  animation: breathe 8s ease-in-out infinite;
-}
-
-@keyframes breathe {
-  0%, 100% { opacity: 0.55; transform: scale(1); }
-  50% { opacity: 0.9; transform: scale(1.06); }
 }
 
 .hero-grid {
   display: grid;
-  grid-template-columns: 1.1fr 0.9fr;
-  gap: 60px;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 56px;
   align-items: center;
-  position: relative;
 }
 
-.hero h1 {
-  font-size: clamp(52px, 7vw, 88px);
-  font-weight: 700;
-  letter-spacing: -0.045em;
-  line-height: 0.98;
-  margin: 20px 0 24px;
+.hero-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(166, 245, 17, 0.09);
+  border: 1px solid rgba(166, 245, 17, 0.28);
+  color: var(--lime);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  margin-bottom: 22px;
 }
 
-.hero p.lead {
+.hero-kicker .pulse {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--lime);
+  box-shadow: 0 0 12px var(--lime);
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.8); }
+}
+
+h1 {
+  font-family: var(--font-display);
+  font-size: clamp(58px, 7.6vw, 96px);
+  font-weight: 800;
+  line-height: 0.90;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  margin-bottom: 24px;
+}
+
+.line-clip {
+  display: block;
+  overflow: hidden;
+}
+
+.line-clip > span {
+  display: inline-block;
+}
+
+h1 .grad-text {
+  background: var(--grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.lead {
+  font-size: 18.5px;
   color: var(--text-muted);
-  font-size: 18px;
-  max-width: 480px;
-  margin-bottom: 36px;
+  max-width: 540px;
+  margin-bottom: 32px;
 }
 
-.hero-actions { display: flex; gap: 14px; flex-wrap: wrap; }
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 18px;
+}
 
 .btn {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  font-family: var(--font-body);
-  font-size: 14.5px;
-  font-weight: 700;
-  padding: 15px 28px;
+  justify-content: center;
+  gap: 9px;
+  padding: 15px 26px;
   border-radius: 14px;
+  font-size: 15px;
+  font-weight: 700;
   text-decoration: none;
-  transition: transform 0.2s, box-shadow 0.2s, filter 0.2s, background 0.2s;
   cursor: pointer;
+  border: 1px solid transparent;
+  transition: transform 0.2s cubic-bezier(.22,1,.36,1), box-shadow 0.2s ease, border-color 0.2s ease;
 }
 
-/* the signature energy pill — lime→mint gradient, ink on top */
+.btn:hover { transform: translateY(-2px); }
+.btn:active { transform: translateY(0) scale(0.98); }
+
 .btn-primary {
-  background: var(--grad);
+  background: var(--lime);
   color: var(--ink);
-  box-shadow: 0 8px 30px rgba(166, 245, 17, 0.30);
-}
-
-.btn-primary:hover {
-  transform: translateY(-2px);
-  filter: brightness(1.06);
-  box-shadow: 0 12px 40px rgba(166, 245, 17, 0.42);
+  box-shadow: 0 12px 34px rgba(166, 245, 17, 0.22);
 }
 
 .btn-ghost {
-  border: 1px solid var(--hairline-strong);
+  background: var(--surface);
   color: var(--text);
-  background: transparent;
+  border-color: var(--hairline-strong);
 }
 
-.btn-ghost:hover { background: var(--surface-high); transform: translateY(-2px); }
+.btn-ghost:hover { border-color: rgba(166, 245, 17, 0.5); }
 
-.hero-meta {
-  margin-top: 44px;
-  display: flex;
-  gap: 32px;
-  flex-wrap: wrap;
+.dl-note {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-bottom: 38px;
 }
 
-.hero-meta .stat { min-width: 90px; }
+.dl-note a { color: var(--lime); text-decoration: none; font-weight: 700; }
 
-.hero-meta .stat b {
+.hero-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  padding-top: 26px;
+  border-top: 1px solid var(--hairline);
+}
+
+.metric b {
   display: block;
   font-family: var(--font-display);
-  font-size: 26px;
-  font-weight: 700;
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--text);
   font-variant-numeric: tabular-nums;
-  color: var(--lime);
 }
 
-.hero-meta .stat span {
-  font-size: 11px;
-  letter-spacing: 0.14em;
+.metric span {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-muted);
   text-transform: uppercase;
-  color: var(--text-faint);
-  font-weight: 600;
+  letter-spacing: 0.1em;
 }
 
-/* ═══ PHONE MOCKUP (pure CSS — the Gen-Z skin app) ═ */
-.phone-wrap {
+/* ── 3D Tilt Interactive Device Stage ──────────── */
+.device-stage {
   display: flex;
-  justify-content: center;
-  position: relative;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  perspective: 1100px;
+}
+
+.stage-tabs {
+  display: inline-flex;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  gap: 4px;
+}
+
+.stage-tab {
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 7px 15px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.stage-tab.active {
+  background: var(--lime);
+  color: var(--ink);
+}
+
+.phone-tilt {
+  transform-style: preserve-3d;
+  transition: transform 0.25s cubic-bezier(.22,1,.36,1);
 }
 
 .phone {
-  width: 300px;
-  height: 620px;
-  background: var(--bg);
-  border: 1px solid var(--hairline-strong);
+  width: 326px;
   border-radius: 42px;
-  padding: 10px;
-  box-shadow: 0 40px 100px rgba(0, 0, 0, 0.6),
-              0 0 80px rgba(166, 245, 17, 0.07);
-  animation: float 7s ease-in-out infinite;
-  position: relative;
-  z-index: 2;
-}
-
-@keyframes float {
-  0%, 100% { transform: translateY(0) rotate(0.5deg); }
-  50% { transform: translateY(-14px) rotate(-0.5deg); }
-}
-
-.phone-notch {
-  width: 110px; height: 28px;
-  background: var(--bg);
-  border-radius: 0 0 18px 18px;
-  position: absolute;
-  top: 10px; left: 50%;
-  transform: translateX(-50%);
-  z-index: 10;
+  padding: 12px;
+  background: linear-gradient(155deg, #212B1C 0%, #0D120B 100%);
+  border: 1px solid var(--hairline-strong);
+  box-shadow:
+    0 40px 90px rgba(0, 0, 0, 0.72),
+    0 0 60px rgba(166, 245, 17, 0.06);
 }
 
 .screen {
-  width: 100%; height: 100%;
-  background: var(--bg);
-  border-radius: 33px;
-  overflow: hidden;
+  border-radius: 32px;
+  background: var(--bg-deep);
+  border: 1px solid var(--hairline);
+  padding: 18px 16px 14px;
+  min-height: 500px;
   display: flex;
   flex-direction: column;
-  padding-top: 38px;
-  position: relative;
+  justify-content: space-between;
 }
 
-/* — screen: mini aurora (same three glows as the app) — */
-.app-aurora { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
-.app-aurora i { position: absolute; display: block; border-radius: 50%; }
-.app-aurora i:nth-child(1) {
-  width: 75%; padding-top: 75%; left: -14%; top: -10%;
-  background: radial-gradient(circle, rgba(166, 245, 17, 0.13) 0%, rgba(166, 245, 17, 0) 66%);
-  animation: appdrift1 30s ease-in-out infinite alternate;
-}
-.app-aurora i:nth-child(2) {
-  width: 62%; padding-top: 62%; right: -16%; top: 28%;
-  background: radial-gradient(circle, rgba(52, 229, 176, 0.10) 0%, rgba(52, 229, 176, 0) 66%);
-  animation: appdrift2 30s ease-in-out infinite alternate;
-}
-.app-aurora i:nth-child(3) {
-  width: 55%; padding-top: 55%; left: 12%; bottom: -12%;
-  background: radial-gradient(circle, rgba(125, 178, 255, 0.07) 0%, rgba(125, 178, 255, 0) 66%);
-  animation: appdrift3 30s ease-in-out infinite alternate;
-}
-@keyframes appdrift1 { to { transform: translate(9%, 6%); } }
-@keyframes appdrift2 { to { transform: translate(-8%, 9%); } }
-@keyframes appdrift3 { to { transform: translate(11%, -7%); } }
-
-.statusbar, .app-header, .app-hero, .plan-chips, .app-body, .app-dock {
-  position: relative; z-index: 1;
-}
-
-/* — screen: status bar — */
-.statusbar {
+.phone-top {
   display: flex;
   justify-content: space-between;
-  padding: 0 20px 4px;
   font-size: 11px;
   font-weight: 700;
-  color: var(--text);
-  font-variant-numeric: tabular-nums;
-}
-
-/* — screen: app header — */
-.app-header {
-  padding: 4px 18px 8px;
-  font-family: var(--font-display);
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--text);
-}
-
-/* — screen: gradient timer hero (the energy card) — */
-.app-hero {
-  background: var(--grad);
-  margin: 0 12px;
-  border-radius: 22px;
-  padding: 12px 18px;
-  text-align: center;
-  box-shadow: 0 10px 26px rgba(166, 245, 17, 0.22);
-}
-
-.app-hero .timer {
-  font-family: var(--font-display);
-  font-size: 32px;
-  font-weight: 700;
-  color: var(--ink);
-  letter-spacing: 0.02em;
-  font-variant-numeric: tabular-nums;
-}
-
-.app-stats {
-  display: flex;
-  margin-top: 8px;
-}
-
-.app-stats div {
-  flex: 1;
-  color: rgba(11, 15, 10, 0.72);
-}
-
-.app-stats b {
-  display: block;
-  color: var(--ink);
-  font-family: var(--font-display);
-  font-size: 15px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.app-stats span {
-  font-size: 8px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  opacity: 0.8;
-  font-weight: 600;
-}
-
-/* — screen: plan chips — */
-.plan-chips {
-  padding: 8px 18px 0;
-}
-
-.plan-chips .label {
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.18em;
   color: var(--text-muted);
-  text-transform: uppercase;
-  margin-bottom: 6px;
-}
-
-.plan-chips .chip { font-size: 10px; padding: 6px 10px; }
-
-.chip-row { display: flex; gap: 8px; flex-wrap: wrap; }
-
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 10.5px;
-  font-weight: 700;
-  padding: 7px 11px;
-  border-radius: 9px;
-  border: 1px solid var(--hairline);
-  color: var(--text-muted);
-  background: var(--surface-high);
-}
-
-.chip.done {
-  border-color: rgba(166, 245, 17, 0.55);
-  color: var(--lime);
-  background: var(--accent-soft);
-}
-
-.chip-dot {
-  width: 6px; height: 6px;
-  border-radius: 50%;
-  background: var(--text-faint);
-}
-
-.chip.done .chip-dot { background: var(--lime); }
-
-/* — screen: exercise cards (hairline, medallion icons) — */
-.app-body { padding: 6px 18px 0; flex: 1; overflow: hidden; }
-
-.ex-card {
-  background: var(--surface-high);
-  border: 1px solid var(--hairline);
-  border-radius: 14px;
-  padding: 9px 12px;
-  margin-bottom: 5px;
-  display: flex;
-  align-items: center;
-  gap: 11px;
-}
-
-.ex-icon {
-  width: 30px; height: 30px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-}
-
-.ex-icon svg {
-  width: 15px; height: 15px;
-  fill: none;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.ex-icon.chest { background: rgba(225, 75, 46, 0.14); }
-.ex-icon.chest svg { stroke: var(--coral); }
-.ex-icon.back { background: rgba(125, 178, 255, 0.14); }
-.ex-icon.back svg { stroke: var(--sky); }
-
-.ex-name { font-size: 12px; font-weight: 700; color: var(--text); }
-.ex-sub  { font-size: 10px; color: var(--text-muted); }
-
-/* — screen: the floating dock (center lime bolt FAB) — */
-.app-dock {
-  margin: 6px 10px 8px;
-  height: 56px;
-  background: rgba(6, 9, 4, 0.92);
-  border: 1px solid var(--hairline);
-  border-radius: 999px;
-  display: flex;
-  align-items: center;
-  padding: 0 4px;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
-}
-
-.dock-item {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  font-size: 8px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  color: var(--text-muted);
-  padding-top: 3px;
-}
-
-.dock-item svg {
-  width: 18px; height: 18px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.dock-item.active { color: var(--lime); }
-
-.dock-fab {
-  width: 44px; height: 44px;
-  margin: 0 4px;
-  transform: translateY(-14px);
-  background: var(--lime);
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  box-shadow: 0 6px 16px rgba(166, 245, 17, 0.4),
-              0 4px 8px rgba(0, 0, 0, 0.35);
-}
-
-.dock-fab svg {
-  width: 20px; height: 20px;
-  fill: none;
-  stroke: var(--ink);
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-/* ═══ MARQUEE STRIP ════════════════════════════════ */
-.marquee-section {
-  border-top: 1px solid var(--hairline);
-  border-bottom: 1px solid var(--hairline);
-  padding: 22px 0;
-  overflow: hidden;
-  background: var(--surface);
-}
-
-.marquee {
-  display: flex;
-  gap: 56px;
-  width: max-content;
-  animation: scroll 32s linear infinite;
-}
-
-.marquee span {
-  font-family: var(--font-display);
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-  white-space: nowrap;
-  display: flex;
-  align-items: center;
-  gap: 56px;
-}
-
-.marquee span::after { content: "◦"; color: var(--lime); }
-
-@keyframes scroll { to { transform: translateX(-50%); } }
-
-/* ═══ FEATURES ═════════════════════════════════════ */
-.features { padding: 120px 0 40px; }
-
-.section-head {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  margin-bottom: 20px;
-}
-
-.feature-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 80px;
-  align-items: center;
-  padding: 70px 0;
-}
-
-.feature-row.reverse .feature-text { order: 2; }
-
-.feature-num {
-  font-family: var(--font-display);
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--lime);
-  letter-spacing: 0.2em;
-  margin-bottom: 16px;
-}
-
-.feature-text h2 {
-  font-size: clamp(30px, 4vw, 44px);
-  font-weight: 700;
-  letter-spacing: -0.035em;
-  margin-bottom: 18px;
-}
-
-.feature-text p {
-  color: var(--text-muted);
-  font-size: 16.5px;
-  max-width: 440px;
-}
-
-.feature-list {
-  margin-top: 26px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.feature-list li {
-  list-style: none;
-  display: flex;
-  gap: 12px;
-  align-items: baseline;
-  font-size: 14.5px;
-  color: var(--text-muted);
-}
-
-.feature-list li::before {
-  content: "—";
-  color: var(--lime);
-  font-weight: 700;
-  flex-shrink: 0;
-}
-
-/* — mini UI cards (feature visuals) — */
-.mini-cards {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  position: relative;
-}
-
-.mini-card {
-  background: var(--surface);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius);
-  padding: 22px 24px;
-  transition: border-color 0.25s, transform 0.25s, box-shadow 0.25s;
-}
-
-.mini-card:hover {
-  border-color: rgba(166, 245, 17, 0.35);
-  transform: translateY(-3px);
-  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35);
-}
-
-.mc-label {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--text-faint);
   margin-bottom: 12px;
 }
 
-.mc-big {
+.phone-title {
   font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 34px;
-  letter-spacing: -0.03em;
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 0.96;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+.phone-sub {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--text-muted);
+  margin-bottom: 14px;
+}
+
+.mock-card {
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-left: 3px solid var(--lime);
+  border-radius: 16px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+}
+
+.mock-card.mint { border-left-color: var(--mint); }
+.mock-card.sky { border-left-color: var(--sky); }
+.mock-card.sun { border-left-color: var(--sun); }
+
+.mock-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.mock-label {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: var(--text-muted);
+}
+
+.mock-val {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
 
-.mc-sub { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
-
-/* progress bar element */
-.bar {
-  height: 5px;
-  background: var(--track);
-  border-radius: 4px;
-  overflow: hidden;
-  margin-top: 16px;
+.pill {
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
 }
 
-.bar i {
+.pill-lime { background: rgba(166, 245, 17, 0.15); color: var(--lime); }
+.pill-mint { background: rgba(52, 229, 176, 0.15); color: var(--mint); }
+.pill-sun { background: rgba(251, 191, 104, 0.15); color: var(--sun); }
+
+.bar {
+  height: 5px;
+  border-radius: 999px;
+  background: var(--track);
+  overflow: hidden;
+  margin-top: 8px;
+}
+
+.bar > i {
   display: block;
   height: 100%;
-  border-radius: 4px;
+  border-radius: 999px;
+  background: var(--grad);
+}
+
+.phone-dock {
+  margin-top: 12px;
+  padding: 7px 8px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  text-align: center;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.phone-dock .hub {
+  background: var(--lime);
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 3px 0;
+  font-weight: 800;
+}
+
+.stage-panel { display: none; }
+.stage-panel.active { display: block; }
+
+/* ── Marquee Strip ─────────────────────────────── */
+.marquee-wrap {
+  border-top: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--hairline);
+  background: var(--bg-deep);
+  overflow: hidden;
+  padding: 16px 0;
+}
+
+.marquee-track {
+  display: flex;
+  width: max-content;
+  gap: 36px;
+}
+
+.marquee-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.marquee-item .sep {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
   background: var(--lime);
 }
 
-.bar.blue i  { background: var(--sky); }
-.bar.green i { background: #6EE7A0; }
-.bar.amber i { background: var(--sun); }
-
-/* ring visual — lime→mint energy arc */
-.ring-wrap { display: flex; gap: 20px; align-items: center; }
-
-.ring {
-  width: 110px; height: 110px;
-  border-radius: 50%;
-  position: relative;
-  background: conic-gradient(#8FE830 0%, #34E5B0 62%, var(--track) 62% 100%);
-  box-shadow: 0 0 30px rgba(166, 245, 17, 0.18);
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
+/* ── Sections & Spotlight Bento ────────────────── */
+section {
+  padding: 96px 0;
+  border-bottom: 1px solid var(--hairline);
 }
 
-.ring::before {
-  content: "";
-  position: absolute;
-  width: 84px; height: 84px;
-  background: var(--surface);
-  border-radius: 50%;
-}
-
-.ring b {
-  position: relative;
-  font-family: var(--font-display);
-  font-size: 22px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-/* hairline stat row visual */
-.stat-row {
+.section-head {
   display: flex;
-  background: var(--surface);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius);
-  overflow: hidden;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 44px;
 }
 
-.stat-row div {
-  flex: 1;
-  padding: 18px 8px;
-  text-align: center;
-}
-
-.stat-row div + div { border-left: 1px solid var(--hairline); }
-
-.stat-row b {
-  display: block;
+.section-head h2 {
   font-family: var(--font-display);
-  font-size: 21px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.stat-row span {
-  font-size: 9px;
-  letter-spacing: 0.15em;
+  font-size: clamp(38px, 4.8vw, 58px);
+  font-weight: 800;
+  line-height: 0.94;
   text-transform: uppercase;
-  color: var(--text-faint);
-  font-weight: 600;
 }
 
-/* week dots visual */
-.week-dots { display: flex; gap: 10px; justify-content: center; }
-
-.wd {
-  width: 26px; height: 26px;
-  border-radius: 50%;
-  background: var(--surface-high);
-  display: grid;
-  place-items: center;
-  font-size: 9px;
-  font-weight: 700;
-  color: var(--text-faint);
+.section-head h2 .accent {
+  background: var(--grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
-.wd.on  { background: var(--lime); color: var(--ink); }
-.wd.now { box-shadow: 0 0 0 2px var(--lime); color: var(--lime); }
-
-/* ═══ BENTO ════════════════════════════════════════ */
-.bento-section { padding: 80px 0 120px; }
+.section-head p {
+  max-width: 440px;
+  color: var(--text-muted);
+  font-size: 15.5px;
+}
 
 .bento {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  grid-auto-rows: 190px;
-  gap: 16px;
-  margin-top: 48px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
 }
 
-.b-cell {
-  background: var(--surface);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius);
-  padding: 26px;
-  transition: border-color 0.25s, transform 0.25s, box-shadow 0.25s;
-  overflow: hidden;
-  position: relative;
-}
-
-.b-cell:hover {
-  border-color: rgba(166, 245, 17, 0.35);
-  transform: translateY(-3px);
-  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35);
-}
-
-.b-cell.wide { grid-column: span 2; }
-.b-cell.tall { grid-row: span 2; }
-
-.b-cell .ico {
-  font-size: 22px;
-  margin-bottom: 14px;
-  display: block;
-}
-
-.b-cell h3 { font-size: 17px; margin-bottom: 8px; font-weight: 700; }
-.b-cell p  { font-size: 13.5px; color: var(--text-muted); line-height: 1.55; }
-
-/* ═══ TECH ═════════════════════════════════════════ */
-.tech { padding: 90px 0; border-top: 1px solid var(--hairline); }
-
-.tech-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 14px;
-  margin-top: 44px;
-}
-
-.tech-pill {
-  background: var(--surface);
-  border: 1px solid var(--hairline);
-  border-radius: 14px;
-  padding: 16px 20px;
-  text-align: center;
-  font-weight: 700;
-  font-size: 14px;
-  transition: border-color 0.2s;
-}
-
-.tech-pill:hover { border-color: var(--lime); }
-
-.tech-pill small {
-  display: block;
-  font-size: 10px;
-  font-weight: 600;
-  color: var(--text-faint);
-  margin-top: 3px;
-  letter-spacing: 0.06em;
-}
-
-/* ═══ DOWNLOAD ═══════════════════════════════════ */
-.hero-dl-note {
-  margin-top: 16px;
-  font-size: 12px;
-  color: var(--text-muted);
-  letter-spacing: 0.02em;
-}
-
-.hero-dl-note a { color: var(--lime); text-decoration: none; font-weight: 600; }
-.hero-dl-note a:hover { color: var(--lime-soft); }
-
-.dl-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 14px;
-  margin-top: 44px;
-}
-
-.dl-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  background: var(--surface);
-  border: 1px solid var(--hairline);
-  border-radius: 16px;
-  padding: 24px;
-  text-decoration: none;
-  transition: border-color 0.2s, transform 0.2s, background 0.2s;
-}
-
-.dl-card:hover {
-  border-color: var(--lime);
-  transform: translateY(-3px);
-  background: var(--surface-high);
-}
-
-.dl-card b {
-  font-family: var(--font-display);
-  font-size: 17px;
-  color: var(--text);
-  letter-spacing: 0.01em;
-}
-
-.dl-card small {
-  font-size: 11.5px;
-  color: var(--text-muted);
-  line-height: 1.45;
-}
-
-.dl-meta {
-  margin-top: 14px;
-  font-size: 10.5px;
-  font-weight: 700;
-  color: var(--text-faint);
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-}
-
-.dl-card::after {
-  content: '⬇ Download';
-  margin-top: 14px;
-  align-self: flex-start;
-  font-family: var(--font-body);
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--lime);
-  border: 1px solid rgba(166, 245, 17, 0.35);
-  background: var(--accent-soft);
-  border-radius: 999px;
-  padding: 8px 16px;
-  transition: background 0.2s, color 0.2s;
-}
-
-.dl-card:hover::after {
-  background: var(--grad);
-  color: var(--ink);
-  border-color: transparent;
-}
-
-.dl-best { border-color: rgba(166, 245, 17, 0.45); }
-
-.dl-badge {
-  position: absolute;
-  top: -11px;
-  right: 18px;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--ink);
-  background: var(--grad);
-  border-radius: 999px;
-  padding: 5px 12px;
-}
-
-.dl-note {
-  margin-top: 28px;
-  font-size: 13px;
-  color: var(--text-muted);
-}
-
-.dl-note a { color: var(--lime); text-decoration: none; font-weight: 600; }
-.dl-note a:hover { color: var(--lime-soft); }
-
-/* ═══ CTA ═════════════════════════════════════════ */
-.cta {
-  padding: 130px 0;
-  text-align: center;
+.card {
   position: relative;
   overflow: hidden;
-  border-top: 1px solid var(--hairline);
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: 24px;
+  padding: 28px;
+  transition: transform 0.22s cubic-bezier(.22,1,.36,1), border-color 0.22s ease;
 }
 
-.cta-glow {
+.card::before {
+  content: '';
   position: absolute;
-  width: 600px; height: 600px;
-  left: 50%; top: 60%;
-  transform: translate(-50%, -50%);
-  background: radial-gradient(circle, rgba(166, 245, 17, 0.12) 0%, transparent 60%);
+  inset: 0;
+  background: radial-gradient(
+    420px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(166, 245, 17, 0.09),
+    transparent 45%
+  );
+  opacity: 0;
+  transition: opacity 0.25s ease;
   pointer-events: none;
 }
 
-.cta h2 {
-  font-size: clamp(40px, 6vw, 68px);
-  font-weight: 700;
-  letter-spacing: -0.04em;
-  margin-bottom: 20px;
+.card:hover::before { opacity: 1; }
+.card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(166, 245, 17, 0.35);
 }
 
-.cta p {
+.card.span-2 { grid-column: span 2; }
+
+.ico-box {
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  background: rgba(166, 245, 17, 0.12);
+  border: 1px solid rgba(166, 245, 17, 0.28);
+  color: var(--lime);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 18px;
+}
+
+.card h3 {
+  font-size: 21px;
+  font-weight: 800;
+  margin-bottom: 8px;
+}
+
+.card p {
   color: var(--text-muted);
-  font-size: 17px;
-  max-width: 440px;
-  margin: 0 auto 40px;
+  font-size: 14.5px;
 }
 
-.cta .hero-actions { justify-content: center; }
+/* ── Downloads ─────────────────────────────────── */
+.dl-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
 
-/* ═══ FOOTER ═══════════════════════════════════════ */
+.dl-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 24px;
+  border-radius: 22px;
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  text-decoration: none;
+  color: var(--text);
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.dl-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(166, 245, 17, 0.55);
+}
+
+.dl-card.best {
+  border-color: rgba(166, 245, 17, 0.45);
+  background: linear-gradient(180deg, rgba(166, 245, 17, 0.09), var(--surface));
+}
+
+.dl-card b { font-size: 18px; }
+.dl-card small { color: var(--text-muted); font-size: 13px; flex: 1; }
+.dl-meta { font-size: 12.5px; font-weight: 800; color: var(--lime); margin-top: 8px; }
+
+/* ── Final CTA ─────────────────────────────────── */
+.cta-band {
+  text-align: center;
+  padding: 108px 0;
+  background: radial-gradient(600px 260px at 50% 50%, rgba(166, 245, 17, 0.08), transparent 70%);
+}
+
+.cta-band h2 {
+  font-family: var(--font-display);
+  font-size: clamp(44px, 6vw, 72px);
+  font-weight: 800;
+  line-height: 0.94;
+  text-transform: uppercase;
+  margin-bottom: 16px;
+}
+
+.cta-band p {
+  color: var(--text-muted);
+  max-width: 500px;
+  margin: 0 auto 28px;
+}
+
+/* ── Footer ────────────────────────────────────── */
 footer {
-  border-top: 1px solid var(--hairline);
-  padding: 40px 0;
+  padding: 36px 0;
+  color: var(--text-muted);
+  font-size: 13.5px;
 }
 
 .footer-inner {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
   flex-wrap: wrap;
-  gap: 20px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
 }
 
-.footer-inner p { font-size: 13px; color: var(--text-faint); }
-
-.footer-links { display: flex; gap: 22px; }
+.footer-links {
+  display: flex;
+  gap: 22px;
+}
 
 .footer-links a {
   color: var(--text-muted);
-  font-size: 13px;
-  font-weight: 600;
   text-decoration: none;
+  font-weight: 600;
 }
 
 .footer-links a:hover { color: var(--text); }
 
-/* ═══ RESPONSIVE ═══════════════════════════════════ */
 @media (max-width: 960px) {
-  .hero-grid { grid-template-columns: 1fr; gap: 70px; }
-  .hero { padding-top: 130px; text-align: center; }
-  .hero p.lead { margin-left: auto; margin-right: auto; }
-  .hero-actions, .hero-meta { justify-content: center; }
-  .feature-row { grid-template-columns: 1fr; gap: 40px; padding: 50px 0; }
-  .feature-row.reverse .feature-text { order: 0; }
-  .bento { grid-template-columns: repeat(2, 1fr); }
-  .b-cell.wide { grid-column: span 2; }
-  .nav-links a:not(.nav-cta) { display: none; }
-}
-
-@media (max-width: 560px) {
-  .container { padding: 0 20px; }
+  .hero-grid { grid-template-columns: 1fr; }
   .bento { grid-template-columns: 1fr; }
-  .b-cell.wide { grid-column: span 1; }
-  .b-cell.tall { grid-row: span 1; }
-  .phone { width: 260px; height: 540px; }
-  .plan-chips .chip { font-size: 9.5px; padding: 6px 9px; }
-  .app-body .ex-card:nth-child(3) { display: none; }
-  .hero-meta { gap: 18px; }
-  .hero-meta .stat { min-width: 0; }
+  .card.span-2 { grid-column: span 1; }
+  .dl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .section-head { flex-direction: column; align-items: flex-start; }
 }
 
-/* respect users who disable animations — keep the depth, drop the motion */
-@media (prefers-reduced-motion: reduce) {
-  .aurora i, .app-aurora i, .phone, .hero-glow, .marquee { animation: none !important; }
-  .reveal { transition: none; }
-  html { scroll-behavior: auto; }
+@media (max-width: 600px) {
+  .nav-links { display: none; }
+  .hero-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dl-grid { grid-template-columns: 1fr; }
+  .phone { width: 100%; max-width: 320px; }
 }
 </style>
 </head>
 <body>
 
-<!-- ambient aurora — the same three drifting glows as the app skin -->
-<div class="aurora" aria-hidden="true">
-  <i class="a1"></i>
-  <i class="a2"></i>
-  <i class="a3"></i>
-</div>
+<div class="grid-bg" aria-hidden="true"></div>
+<div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
 
-<!-- ═══════════════ NAV ═══════════════ -->
-<nav>
-  <div class="nav-inner">
-    <a class="logo" href="#">
-      <span class="logo-mark">H</span>
-      HITFINITY<span class="accent">.</span>
+<nav class="nav" aria-label="Primary">
+  <div class="container nav-inner">
+    <a class="brand" href="#">
+      <img src="assets/icon.png" alt="Hitfinity app icon">
+      HITFINITY<span class="dot">.</span>
     </a>
     <div class="nav-links">
-      <a href="#features">Features</a>
-      <a href="#opensource">Open&nbsp;Source</a>
+      <a href="#features">System</a>
+      <a href="#arena">Arena</a>
       <a href="#download">Download</a>
-      <a class="nav-cta" href="https://github.com/RootSebastian/Hitfinity" target="_blank">GitHub ↗</a>
+      <a href="https://github.com/RootSebastian/Hitfinity" target="_blank" rel="noopener">GitHub</a>
     </div>
+    <a class="nav-cta" href="https://github.com/RootSebastian/Hitfinity/releases/latest" target="_blank" rel="noopener">
+      Get v2.0.0
+    </a>
   </div>
 </nav>
 
-<!-- ═══════════════ HERO ═══════════════ -->
+<main>
 <header class="hero">
-  <div class="hero-glow"></div>
+  <div class="hero-orb" aria-hidden="true"></div>
   <div class="container hero-grid">
-
     <div>
-      <div class="eyebrow reveal">Open source · Android &amp; Linux</div>
-      <h1 class="reveal reveal-d1">Train with<br>intent<span class="accent">.</span></h1>
-      <p class="lead reveal reveal-d2">
-        Hitfinity is a complete training companion — log every set, plan
-        your week, track walks with live GPS, watch your nutrition, and
-        see it all in one dashboard. No accounts. No cloud. Your data,
-        on your device.
+      <div class="hero-kicker hero-stagger">
+        <span class="pulse" aria-hidden="true"></span>
+        Release v2.0.0 · Android · iOS · Linux
+      </div>
+      <h1>
+        <span class="line-clip"><span class="hero-line">Train.</span></span>
+        <span class="line-clip"><span class="hero-line">Compete.</span></span>
+        <span class="line-clip"><span class="hero-line grad-text">Outlift.</span></span>
+      </h1>
+      <p class="lead hero-stagger">
+        An open-source athletic performance OS — log every set with 85+ RepDB form demos, monitor live Banister Readiness, unify diet &amp; body weight, and challenge your squad in 1v1 Arena duels.
       </p>
-      <!-- UPDATE ON EACH RELEASE: button href + version text + size below -->
-      <div class="hero-actions reveal reveal-d2">
-        <a class="btn btn-primary" href="https://github.com/RootSebastian/Hitfinity/releases/download/v1.0.1/Hitfinity.v1.0.1.arm64.apk" target="_blank">
-          ⬇ Download v1.0.1
+      <div class="hero-actions hero-stagger">
+        <a class="btn btn-primary" href="https://github.com/RootSebastian/Hitfinity/releases/latest" target="_blank" rel="noopener">
+          Download v2.0.0
         </a>
-        <a class="btn btn-ghost" href="https://github.com/RootSebastian/Hitfinity" target="_blank">
-          ★ Star on GitHub
+        <a class="btn btn-ghost" href="https://github.com/RootSebastian/Hitfinity" target="_blank" rel="noopener">
+          Star on GitHub
         </a>
       </div>
-      <div class="hero-dl-note reveal reveal-d2">
-        Android · arm64 · 22.6 MB · <a href="#download">all builds ↓</a>
+      <div class="dl-note hero-stagger">
+        MIT Open Source · Offline-first SQLite + optional Supabase sync · <a href="#download">All builds ↓</a>
       </div>
-      <div class="hero-meta reveal reveal-d3">
-        <div class="stat"><b>160+</b><span>Foods</span></div>
-        <div class="stat"><b>75+</b><span>Exercises</span></div>
-        <div class="stat"><b>9</b><span>Tables</span></div>
-        <div class="stat"><b>2</b><span>Platforms</span></div>
+      <div class="hero-metrics hero-stagger">
+        <div class="metric"><b data-count="85" data-suffix="+">85+</b><span>RepDB Demos</span></div>
+        <div class="metric"><b>1v1</b><span>Arena Duels</span></div>
+        <div class="metric"><b data-count="160" data-suffix="+">160+</b><span>Foods</span></div>
+        <div class="metric"><b>3</b><span>Platforms</span></div>
       </div>
     </div>
 
-    <!-- Pure-CSS phone mockup: the Gen-Z skin active workout screen -->
-    <div class="phone-wrap reveal reveal-d2">
-      <div class="phone">
-        <div class="phone-notch"></div>
-        <div class="screen">
-          <div class="app-aurora" aria-hidden="true"><i></i><i></i><i></i></div>
-          <div class="statusbar">
-            <span>13:08</span><span>93%</span>
-          </div>
-          <div class="app-header">Active Workout</div>
+    <div class="device-stage hero-stagger">
+      <div class="stage-tabs" role="tablist" aria-label="Interactive app preview">
+        <button class="stage-tab active" data-panel="arena" role="tab" aria-selected="true">Arena</button>
+        <button class="stage-tab" data-panel="train" role="tab" aria-selected="false">Workout</button>
+        <button class="stage-tab" data-panel="readiness" role="tab" aria-selected="false">Readiness</button>
+      </div>
 
-          <div class="app-hero">
-            <div class="timer">12:47</div>
-            <div class="app-stats">
-              <div><b>6</b><span>Sets</span></div>
-              <div><b>2</b><span>Exercises</span></div>
-              <div><b>48</b><span>Reps</span></div>
-              <div><b>62.5</b><span>Heaviest</span></div>
-            </div>
-          </div>
+      <div class="phone-tilt" id="phoneTilt">
+        <div class="phone">
+          <div class="screen">
+            <div>
+              <div class="phone-top"><span>08:30</span><span>5G · 94%</span></div>
 
-          <div class="plan-chips">
-            <div class="label">Today's Plan · 1 left</div>
-            <div class="chip-row">
-              <span class="chip done"><i class="chip-dot"></i>Bench Press ✓ 3</span>
-              <span class="chip done"><i class="chip-dot"></i>Incline Press ✓ 2</span>
-              <span class="chip"><i class="chip-dot"></i>Cable Flyes</span>
-            </div>
-          </div>
+              <div class="stage-panel active" id="panel-arena">
+                <div class="phone-title">Arena</div>
+                <div class="phone-sub">SQUAD &amp; DUELS</div>
+                <div class="mock-card">
+                  <div class="mock-row">
+                    <div>
+                      <div class="mock-label">YOUR RANK</div>
+                      <div class="mock-val">8,420 XP</div>
+                    </div>
+                    <span class="pill pill-lime">PLATINUM</span>
+                  </div>
+                  <div class="bar"><i style="width:74%"></i></div>
+                </div>
+                <div class="mock-card mint">
+                  <div class="mock-row">
+                    <span class="pill pill-mint">LEADING · 5D LEFT</span>
+                    <span class="mock-label">7-DAY VOLUME WAR</span>
+                  </div>
+                  <div class="mock-row" style="margin-top:8px;font-size:13px;font-weight:700;">
+                    <span>You</span><span>18.4t</span>
+                  </div>
+                  <div class="bar"><i style="width:88%"></i></div>
+                  <div class="mock-row" style="margin-top:6px;font-size:12px;color:var(--text-muted);">
+                    <span>Devon Brooks</span><span>9.9t</span>
+                  </div>
+                </div>
+                <div class="mock-card sun">
+                  <div class="mock-row">
+                    <span style="font-size:13px;font-weight:800;">11-Day Streak</span>
+                    <span class="pill pill-sun">1.25x XP</span>
+                  </div>
+                </div>
+              </div>
 
-          <div class="app-body">
-            <div class="ex-card">
-              <div class="ex-icon chest">
-                <svg viewBox="0 0 24 24"><path d="M6.5 6.5h11M6.5 17.5h11M8.5 6.5v11M15.5 6.5v11M8.5 12h7"/></svg>
+              <div class="stage-panel" id="panel-train">
+                <div class="phone-title">Active Set</div>
+                <div class="phone-sub">BARBELL BENCH PRESS</div>
+                <div class="mock-card">
+                  <div class="mock-row">
+                    <div>
+                      <div class="mock-label">ELAPSED</div>
+                      <div class="mock-val">42:18</div>
+                    </div>
+                    <span class="pill pill-mint">REST 01:15</span>
+                  </div>
+                </div>
+                <div class="mock-card sky">
+                  <div class="mock-row">
+                    <span style="font-size:14px;font-weight:800;">Bench Press</span>
+                    <span class="pill pill-lime">REPDB DEMO</span>
+                  </div>
+                  <div class="mock-row" style="margin-top:8px;font-size:12.5px;color:var(--text-muted);">
+                    <span>Set 1 · 100 kg × 5</span><span style="color:var(--mint);font-weight:700;">PR</span>
+                  </div>
+                  <div class="mock-row" style="margin-top:4px;font-size:12.5px;color:var(--text-muted);">
+                    <span>Set 2 · 100 kg × 5</span><span>Logged</span>
+                  </div>
+                </div>
               </div>
-              <div>
-                <div class="ex-name">Bench Press</div>
-                <div class="ex-sub">3 sets · 60, 62.5, 62.5 kg</div>
-              </div>
-            </div>
-            <div class="ex-card">
-              <div class="ex-icon chest">
-                <svg viewBox="0 0 24 24"><path d="M6.5 6.5h11M6.5 17.5h11M8.5 6.5v11M15.5 6.5v11M8.5 12h7"/></svg>
-              </div>
-              <div>
-                <div class="ex-name">Incline Bench Press</div>
-                <div class="ex-sub">2 sets · 50, 50 kg</div>
-              </div>
-            </div>
-            <div class="ex-card">
-              <div class="ex-icon back">
-                <svg viewBox="0 0 24 24"><path d="M5 8h14M12 8v11M9 19h6"/></svg>
-              </div>
-              <div>
-                <div class="ex-name">Lat Pulldown</div>
-                <div class="ex-sub">1 set · 45 kg</div>
-              </div>
-            </div>
-          </div>
 
-          <!-- the floating dock: Train · Plan · ⚡Summary · Body · Steps -->
-          <div class="app-dock">
-            <div class="dock-item active">
-              <svg viewBox="0 0 24 24"><path d="M6.5 6.5h11M6.5 17.5h11M8.5 6.5v11M15.5 6.5v11M8.5 12h7"/></svg>
-              Train
+              <div class="stage-panel" id="panel-readiness">
+                <div class="phone-title">Readiness</div>
+                <div class="phone-sub">BANISTER FITNESS-FATIGUE</div>
+                <div class="mock-card mint">
+                  <div class="mock-row">
+                    <div>
+                      <div class="mock-label">MORNING FORM</div>
+                      <div class="mock-val">82 / 100</div>
+                    </div>
+                    <span class="pill pill-mint">PEAKING</span>
+                  </div>
+                  <div class="bar"><i style="width:82%"></i></div>
+                </div>
+                <div class="mock-card">
+                  <div class="mock-row" style="font-size:13px;font-weight:700;">
+                    <span>Chest &amp; Delts</span><span class="pill pill-lime">RIPE</span>
+                  </div>
+                  <div class="mock-row" style="margin-top:8px;font-size:13px;font-weight:700;">
+                    <span>Quads</span><span class="pill pill-sun">HOT · 24H</span>
+                  </div>
+                </div>
+              </div>
             </div>
-            <div class="dock-item">
-              <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/></svg>
-              Plan
-            </div>
-            <div class="dock-fab" title="Summary dashboard">
-              <svg viewBox="0 0 24 24"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/></svg>
-            </div>
-            <div class="dock-item">
-              <svg viewBox="0 0 24 24"><path d="M12 3v18M5 8h14"/></svg>
-              Body
-            </div>
-            <div class="dock-item">
-              <svg viewBox="0 0 24 24"><path d="M13 4a3 3 0 1 0 0 6h3M13 4h6M13 10v9M9 19h8"/></svg>
-              Steps
+
+            <div class="phone-dock" aria-hidden="true">
+              <span>Train</span><span>Diet</span><span class="hub">Summary</span><span>Steps</span><span>Arena</span>
             </div>
           </div>
         </div>
       </div>
     </div>
-
   </div>
 </header>
 
-<!-- ═══════════════ MARQUEE ═══════════════ -->
-<div class="marquee-section">
-  <div class="marquee">
-    <span>Set logging <span>Weekly planner</span> GPS route tracking
-    <span>Treadmill mode</span> Step goals <span>Weight trends</span>
-    Macro tracking <span>160+ food catalog</span> Water intake
-    <span>Day &amp; week summaries</span> Background-safe walks
-    <span>Editable sessions</span> Offline-first
-    <span>Drift + SQLite</span></span>
-    <span>Set logging <span>Weekly planner</span> GPS route tracking
-    <span>Treadmill mode</span> Step goals <span>Weight trends</span>
-    Macro tracking <span>160+ food catalog</span> Water intake
-    <span>Day &amp; week summaries</span> Background-safe walks
-    <span>Editable sessions</span> Offline-first
-    <span>Drift + SQLite</span></span>
+<div class="marquee-wrap" aria-hidden="true">
+  <div class="marquee-track" id="marqueeTrack">
+    <span class="marquee-item"><span class="sep"></span>85+ REPDB FORM DEMOS</span>
+    <span class="marquee-item"><span class="sep"></span>1V1 ARENA DUELS</span>
+    <span class="marquee-item"><span class="sep"></span>BANISTER READINESS</span>
+    <span class="marquee-item"><span class="sep"></span>UNIFIED DIET &amp; BODY</span>
+    <span class="marquee-item"><span class="sep"></span>GPS ROUTE MAPPING</span>
+    <span class="marquee-item"><span class="sep"></span>SUPABASE RLS + RATE LIMITING</span>
+    <span class="marquee-item"><span class="sep"></span>85+ REPDB FORM DEMOS</span>
+    <span class="marquee-item"><span class="sep"></span>1V1 ARENA DUELS</span>
+    <span class="marquee-item"><span class="sep"></span>BANISTER READINESS</span>
+    <span class="marquee-item"><span class="sep"></span>UNIFIED DIET &amp; BODY</span>
+    <span class="marquee-item"><span class="sep"></span>GPS ROUTE MAPPING</span>
+    <span class="marquee-item"><span class="sep"></span>SUPABASE RLS + RATE LIMITING</span>
   </div>
 </div>
 
-<!-- ═══════════════ FEATURES ═══════════════ -->
-<section class="features" id="features">
+<section id="features">
   <div class="container">
-
-    <div class="section-head reveal">
-      <span class="eyebrow">What's inside</span>
-      <div class="rule"></div>
-    </div>
-
-    <!-- Feature 1: Workouts -->
-    <div class="feature-row">
-      <div class="feature-text reveal">
-        <div class="feature-num">01 — WORKOUTS</div>
-        <h2>Every set,<br>logged in seconds<span class="accent">.</span></h2>
-        <p>
-          A live timer, a 75+ exercise catalog, and smart defaults that
-          pre-fill your last weight and reps. Sessions even survive
-          force-killing the app — come back to a "session in progress"
-          card, timer intact.
-        </p>
-        <ul class="feature-list">
-          <li>Tap-to-log sets with per-exercise cards</li>
-          <li>Edit any past session — original date preserved</li>
-          <li>Barbell, dumbbell, machine, cable, weighted &amp; pure bodyweight</li>
-          <li>Sessions survive app restarts and force-kills</li>
-        </ul>
+    <div class="section-head reveal-head">
+      <div>
+        <h2>Every System,<br><span class="accent">One Cockpit</span></h2>
       </div>
-      <div class="mini-cards reveal reveal-d1">
-        <div class="mini-card">
-          <div class="mc-label">Active Session</div>
-          <div class="mc-big">12:47</div>
-          <div class="mc-sub">6 sets · 2 exercises · heaviest 62.5 kg</div>
-          <div class="bar"><i style="width: 68%;"></i></div>
-        </div>
-        <div class="stat-row">
-          <div><b>6</b><span>Sets</span></div>
-          <div><b>48</b><span>Reps</span></div>
-          <div><b>62.5</b><span>Top kg</span></div>
-          <div><b>13m</b><span>Time</span></div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Feature 2: Planner -->
-    <div class="feature-row reverse">
-      <div class="feature-text reveal">
-        <div class="feature-num">02 — PLANNER</div>
-        <h2>Monday is<br>chest day<span class="accent">.</span></h2>
-        <p>
-          Plan your split once. Every Monday, your exercise list is
-          waiting on the workout screen as tap-to-log chips — check
-          them off set by set as you train.
-        </p>
-        <ul class="feature-list">
-          <li>Assign any exercise to any weekday</li>
-          <li>Today's plan appears as quick-log chips mid-workout</li>
-          <li>Chips check off with set counts as you complete them</li>
-        </ul>
-      </div>
-      <div class="mini-cards reveal reveal-d1">
-        <div class="mini-card">
-          <div class="mc-label">This Week</div>
-          <div class="week-dots">
-            <div class="wd on">M</div>
-            <div class="wd">T</div>
-            <div class="wd on">W</div>
-            <div class="wd">T</div>
-            <div class="wd on">F</div>
-            <div class="wd">S</div>
-            <div class="wd now">S</div>
-          </div>
-        </div>
-        <div class="mini-card">
-          <div class="mc-label">Monday Plan</div>
-          <div class="chip-row">
-            <span class="chip done"><i class="chip-dot"></i>Bench Press</span>
-            <span class="chip done"><i class="chip-dot"></i>Incline Press</span>
-            <span class="chip"><i class="chip-dot"></i>Cable Flyes</span>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Feature 3: Walks -->
-    <div class="feature-row">
-      <div class="feature-text reveal">
-        <div class="feature-num">03 — WALKS &amp; STEPS</div>
-        <h2>Your route,<br>drawn live<span class="accent">.</span></h2>
-        <p>
-          GPS walks with a live OpenStreetMap view, distance computed
-          from real satellite fixes, and a foreground service that keeps
-          recording while you use other apps. Indoors? Treadmill mode
-          takes the numbers straight from the machine.
-        </p>
-        <ul class="feature-list">
-          <li>Background-safe GPS tracking with live map</li>
-          <li>Treadmill mode — enter what the display shows</li>
-          <li>Hardware step counting with custom daily goals</li>
-          <li>Routes saved with every walk</li>
-        </ul>
-      </div>
-      <div class="mini-cards reveal reveal-d1">
-        <div class="mini-card">
-          <div class="mc-label">Today's Steps</div>
-          <div class="ring-wrap">
-            <div class="ring"><b>7,214</b></div>
-            <div>
-              <div class="mc-sub" style="margin-top:0;">of 10,000 goal</div>
-              <div class="mc-sub" style="color:var(--lime);font-weight:700;">
-                72% · 2,786 to go
-              </div>
-              <div class="bar" style="width:130px;"><i style="width:72%;"></i></div>
-            </div>
-          </div>
-        </div>
-        <div class="stat-row">
-          <div><b>3.4</b><span>km</span></div>
-          <div><b>4,590</b><span>Steps</span></div>
-          <div><b>38m</b><span>Time</span></div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Feature 4: Body -->
-    <div class="feature-row reverse">
-      <div class="feature-text reveal">
-        <div class="feature-num">04 — BODY &amp; NUTRITION</div>
-        <h2>Fuel the<br>machine<span class="accent">.</span></h2>
-        <p>
-          Track your weight trend with a proper line chart, log meals
-          from a 160+ food catalog with live macro previews, and hit
-          your hydration goal with one-tap water logging.
-        </p>
-        <ul class="feature-list">
-          <li>160+ foods with per-100g macros &amp; serving presets</li>
-          <li>Custom calorie / protein / carb / fat goals</li>
-          <li>Animated weight trend chart with delta pills</li>
-          <li>One-tap water tracking with daily goal</li>
-        </ul>
-      </div>
-      <div class="mini-cards reveal reveal-d1">
-        <div class="mini-card">
-          <div class="mc-label">Today's Fuel</div>
-          <div class="ring-wrap">
-            <div class="ring"><b>1,362</b></div>
-            <div style="flex:1;">
-              <div style="font-size:12px;font-weight:700;display:flex;justify-content:space-between;margin-bottom:6px;">
-                <span>Protein</span><span style="color:var(--text-muted);">96 / 160g</span></div>
-              <div class="bar blue"><i style="width:60%;"></i></div>
-              <div style="font-size:12px;font-weight:700;display:flex;justify-content:space-between;margin:10px 0 6px;">
-                <span>Carbs</span><span style="color:var(--text-muted);">142 / 240g</span></div>
-              <div class="bar green"><i style="width:59%;"></i></div>
-              <div style="font-size:12px;font-weight:700;display:flex;justify-content:space-between;margin:10px 0 6px;">
-                <span>Fat</span><span style="color:var(--text-muted);">38 / 70g</span></div>
-              <div class="bar amber"><i style="width:54%;"></i></div>
-            </div>
-          </div>
-        </div>
-        <div class="stat-row">
-          <div><b>73.4</b><span>kg</span></div>
-          <div><b>−0.1</b><span>Since last</span></div>
-          <div><b>1,750</b><span>ml water</span></div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Feature 5: Summary -->
-    <div class="feature-row">
-      <div class="feature-text reveal">
-        <div class="feature-num">05 — SUMMARY</div>
-        <h2>The whole week,<br>at a glance<span class="accent">.</span></h2>
-        <p>
-          A day and week dashboard across everything — training,
-          movement, nutrition, and body — with an honest verdict
-          headline and a calorie bar chart with your goal line.
-        </p>
-        <ul class="feature-list">
-          <li>Day and Week views, live-updating</li>
-          <li>Verdict headlines: "Full house." to "Clean slate."</li>
-          <li>Weekly calorie chart with dashed goal line</li>
-        </ul>
-      </div>
-      <div class="mini-cards reveal reveal-d1">
-        <div class="mini-card">
-          <div class="mc-label">This Week · Killing it.</div>
-          <div class="stat-row" style="border:none;">
-            <div><b>4</b><span>Sessions</span></div>
-            <div><b>41k</b><span>Steps</span></div>
-            <div><b>2,310</b><span>kcal/day</span></div>
-          </div>
-        </div>
-        <div class="mini-card">
-          <div class="mc-label">Avg kcal / day</div>
-          <div style="display:flex;align-items:flex-end;gap:6px;height:56px;">
-            <div style="flex:1;background:var(--surface-high);border-radius:4px 4px 0 0;height:62%;"></div>
-            <div style="flex:1;background:var(--surface-high);border-radius:4px 4px 0 0;height:88%;"></div>
-            <div style="flex:1;background:var(--surface-high);border-radius:4px 4px 0 0;height:45%;"></div>
-            <div style="flex:1;background:var(--surface-high);border-radius:4px 4px 0 0;height:75%;"></div>
-            <div style="flex:1;background:var(--lime);border-radius:4px 4px 0 0;height:92%;"></div>
-            <div style="flex:1;background:var(--surface-high);border-radius:4px 4px 0 0;height:30%;"></div>
-            <div style="flex:1;background:var(--surface-high);border-radius:4px 0 0 0;height:55%;"></div>
-          </div>
-          <div style="display:flex;gap:6px;margin-top:6px;font-size:8.5px;color:var(--text-faint);font-weight:700;">
-            <span style="flex:1;text-align:center;">M</span><span style="flex:1;text-align:center;">T</span>
-            <span style="flex:1;text-align:center;">W</span><span style="flex:1;text-align:center;">T</span>
-            <span style="flex:1;text-align:center;color:var(--lime);">F</span>
-            <span style="flex:1;text-align:center;">S</span><span style="flex:1;text-align:center;">S</span>
-          </div>
-        </div>
-      </div>
-    </div>
-
-  </div>
-</section>
-
-<!-- ═══════════════ BENTO ═══════════════ -->
-<section class="bento-section">
-  <div class="container">
-    <div class="section-head reveal">
-      <span class="eyebrow">And everything else</span>
-      <div class="rule"></div>
+      <p>Zero bloat. Drift SQLite keeps your data instant offline, while Supabase powers optional cloud squad sync with hardened authentication.</p>
     </div>
 
     <div class="bento">
-      <div class="b-cell tall reveal">
-        <span class="ico">💾</span>
-        <h3>Offline-first, forever</h3>
-        <p>Everything lives in a local SQLite database via Drift. No
-        accounts, no sign-ups, no servers, no tracking. Your training
-        history belongs to you and works on a plane.</p>
-      </div>
-      <div class="b-cell wide reveal reveal-d1">
-        <span class="ico">🌙</span>
-        <h3>Neon-gym design system</h3>
-        <p>Signature lime on a deep green-black canvas, lime→mint energy
-        gradients, hairline glass cards floating over a drifting
-        lime-mint-sky aurora, Space Grotesk everywhere with tabular
-        numerals, haptics on key actions, and adaptive navigation that
-        goes bottom-dock on phones and side-rail on desktop.</p>
-      </div>
-      <div class="b-cell reveal reveal-d2">
-        <span class="ico">📍</span>
-        <h3>Background GPS</h3>
-        <p>A foreground service keeps long walks recording while you use
-        other apps or pocket the phone.</p>
-      </div>
-      <div class="b-cell reveal">
-        <span class="ico">🇮🇳</span>
-        <h3>Built for real food</h3>
-        <p>Roti, dal, paneer, momos, biryani — the catalog covers Indian
-        staples alongside western basics.</p>
-      </div>
-      <div class="b-cell reveal reveal-d1">
-        <span class="ico">🐧</span>
-        <h3>Android + Linux</h3>
-        <p>One Flutter codebase, two native targets. Phone in your
-        pocket, desktop on your desk.</p>
-      </div>
-      <div class="b-cell wide reveal reveal-d2">
-        <span class="ico">🔒</span>
-        <h3>Migration-safe data</h3>
-        <p>Versioned database migrations mean app updates never wipe
-        your history. Weeks of training data, preserved across every
-        upgrade.</p>
-      </div>
+      <article class="card span-2 bento-card" id="arena">
+        <div class="ico-box" aria-hidden="true">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+        </div>
+        <h3>Arena: Leaderboards, Streaks &amp; 1v1 Duels</h3>
+        <p>Turn every set into XP with streak multipliers (up to 1.5x), climb Bronze-to-Apex tiers, hype friends' PR flexes, and launch 7-day 1v1 Volume, Streak, Session, or Top-Set duels.</p>
+      </article>
+
+      <article class="card bento-card">
+        <div class="ico-box" aria-hidden="true">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        </div>
+        <h3>85+ RepDB Form Demos</h3>
+        <p>Tap play on any exercise in the library, weekly plan, or active workout to view crisp Start/Peak form illustrations and step-by-step coaching cues.</p>
+      </article>
+
+      <article class="card bento-card">
+        <div class="ico-box" aria-hidden="true">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        </div>
+        <h3>Live Readiness &amp; Muscle Map</h3>
+        <p>Banister Fitness-Fatigue modeling scores your morning readiness (0–100) from real training volume and highlights Hot, Ripe, and Stale muscle groups.</p>
+      </article>
+
+      <article class="card bento-card">
+        <div class="ico-box" aria-hidden="true">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        </div>
+        <h3>Unified Diet &amp; Body Weight</h3>
+        <p>Track calories, protein/carbs/fat, water intake, TDEE meal planning, and body-weight trends together in one streamlined Diet tab.</p>
+      </article>
+
+      <article class="card bento-card">
+        <div class="ico-box" aria-hidden="true">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        </div>
+        <h3>Hardened Auth &amp; Offline-First</h3>
+        <p>Sign in with Email or Google via Supabase with brute-force rate limiting and Row-Level Security, or stay 100% offline with local JSON backups.</p>
+      </article>
     </div>
   </div>
 </section>
 
-<!-- ═══════════════ TECH ═══════════════ -->
-<section class="tech" id="opensource">
+<section id="download">
   <div class="container">
-    <div class="section-head reveal">
-      <span class="eyebrow">Built with</span>
-      <div class="rule"></div>
+    <div class="section-head reveal-head">
+      <div>
+        <h2>Download<br><span class="accent">Hitfinity v2.0</span></h2>
+      </div>
+      <p>Automated GitHub Releases for Android and iOS. Install over v1.x without losing your local workout history.</p>
     </div>
-    <div class="tech-grid reveal reveal-d1">
-      <div class="tech-pill">Flutter<small>UI framework</small></div>
-      <div class="tech-pill">Drift<small>Reactive SQLite</small></div>
-      <div class="tech-pill">flutter_map<small>OSM mapping</small></div>
-      <div class="tech-pill">Geolocator<small>GPS + services</small></div>
-      <div class="tech-pill">Pedometer<small>Step sensor</small></div>
-      <div class="tech-pill">fl_chart<small>Charts</small></div>
+
+    <div class="dl-grid">
+      <a class="dl-card best bento-card" href="https://github.com/RootSebastian/Hitfinity/releases/latest" target="_blank" rel="noopener">
+        <b>Android arm64-v8a</b>
+        <small>Recommended for almost all modern 64-bit Android phones.</small>
+        <span class="dl-meta">v2.0.0 · GitHub Release →</span>
+      </a>
+      <a class="dl-card bento-card" href="https://github.com/RootSebastian/Hitfinity/releases/latest" target="_blank" rel="noopener">
+        <b>Android Universal</b>
+        <small>Single APK compatible with arm64, armeabi-v7a, and x86_64.</small>
+        <span class="dl-meta">v2.0.0 · GitHub Release →</span>
+      </a>
+      <a class="dl-card bento-card" href="https://github.com/RootSebastian/Hitfinity/releases/latest" target="_blank" rel="noopener">
+        <b>iOS (.ipa)</b>
+        <small>Unsigned release IPA ready for AltStore, Sideloadly, or xtool.</small>
+        <span class="dl-meta">v2.0.0 · GitHub Release →</span>
+      </a>
+      <a class="dl-card bento-card" href="https://github.com/RootSebastian/Hitfinity" target="_blank" rel="noopener">
+        <b>Build from Source</b>
+        <small>Clone the MIT-licensed Flutter repo for Android, iOS, or Linux.</small>
+        <span class="dl-meta">GitHub Repository →</span>
+      </a>
     </div>
   </div>
 </section>
 
-<!-- ═══════════════ DOWNLOAD ═══════════════ -->
-<section class="tech" id="download">
+<section class="cta-band">
   <div class="container">
-    <div class="section-head reveal">
-      <span class="eyebrow">Get the app</span>
-      <div class="rule"></div>
-    </div>
-
-    <!-- UPDATE ON EACH RELEASE: hrefs, version + size text in all 3 cards -->
-    <div class="dl-grid reveal reveal-d1">
-      <a class="dl-card dl-best" href="https://github.com/RootSebastian/Hitfinity/releases/download/v1.0.1/Hitfinity.v1.0.1.arm64.apk" target="_blank">
-        <span class="dl-badge">✓ Recommended</span>
-        <b>arm64-v8a</b>
-        <small>Modern 64-bit phones — pick this one if unsure</small>
-        <span class="dl-meta">v1.0.1 · 22.6 MB</span>
-      </a>
-      <a class="dl-card" href="https://github.com/RootSebastian/Hitfinity/releases/download/v1.0.1/Hitfinity.v1.0.1.armv7.apk" target="_blank">
-        <b>armeabi-v7a</b>
-        <small>Older / 32-bit phones</small>
-        <span class="dl-meta">v1.0.1 · 20.1 MB</span>
-      </a>
-      <a class="dl-card" href="https://github.com/RootSebastian/Hitfinity/releases/download/v1.0.1/Hitfinity.v1.0.1.x64.apk" target="_blank">
-        <b>x86_64</b>
-        <small>Emulators &amp; Chromebooks</small>
-        <span class="dl-meta">v1.0.1 · 24.0 MB</span>
-      </a>
-    </div>
-
-    <p class="dl-note reveal reveal-d2">
-      Updating from v1.0.0? Install over your current version — no uninstall
-      needed, your data stays put.
-      <a href="https://github.com/RootSebastian/Hitfinity/releases" target="_blank">All releases &amp; changelog →</a>
-    </p>
-  </div>
-</section>
-
-<!-- ═══════════════ CTA ═══════════════ -->
-<section class="cta">
-  <div class="cta-glow"></div>
-  <div class="container">
-    <div class="eyebrow reveal">Open source · MIT</div>
-    <h2 class="reveal reveal-d1">Your gym partner,<br>built in the open<span class="accent">.</span></h2>
-    <p class="reveal reveal-d2">
-      Clone it, run it, break it, improve it. Hitfinity is developed in
-      the open — every feature, every fix, on GitHub.
-    </p>
-    <div class="hero-actions reveal reveal-d3">
-      <a class="btn btn-primary" href="https://github.com/RootSebastian/Hitfinity" target="_blank">
-        ★ Star the repo
-      </a>
-      <a class="btn btn-ghost" href="https://github.com/RootSebastian/Hitfinity#readme" target="_blank">
-        Read the docs
-      </a>
+    <h2>Built In The Open.<br><span class="accent">Ready For The Gym.</span></h2>
+    <p>No subscriptions, no locked features. Star the repository, open a PR, or download v2.0.0 and start your streak today.</p>
+    <div class="hero-actions" style="justify-content:center;margin-bottom:0;">
+      <a class="btn btn-primary" href="https://github.com/RootSebastian/Hitfinity/releases/latest" target="_blank" rel="noopener">Get Hitfinity v2.0.0</a>
+      <a class="btn btn-ghost" href="https://github.com/RootSebastian/Hitfinity/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">Contribute</a>
     </div>
   </div>
 </section>
+</main>
 
-<!-- ═══════════════ FOOTER ═══════════════ -->
 <footer>
   <div class="container footer-inner">
-    <a class="logo" href="#" style="font-size:15px;">
-      <span class="logo-mark" style="width:22px;height:22px;font-size:11px;border-radius:7px;">H</span>
-      HITFINITY<span class="accent">.</span>
-    </a>
-    <p>Built with intent. MIT licensed.</p>
+    <div>
+      <strong>HITFINITY</strong> · MIT Licensed · Exercise data by <a href="https://repdb.co" rel="nofollow noopener" target="_blank" style="color:var(--lime);text-decoration:none;">RepDB</a>.
+    </div>
     <div class="footer-links">
-      <a href="https://github.com/RootSebastian/Hitfinity" target="_blank">GitHub</a>
-      <a href="#download">Download</a>
-      <a href="#features">Features</a>
-      <a href="#opensource">Open Source</a>
+      <a href="https://github.com/RootSebastian/Hitfinity" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://github.com/RootSebastian/Hitfinity/releases" target="_blank" rel="noopener">Releases</a>
+      <a href="https://github.com/RootSebastian/Hitfinity/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">Contributing</a>
     </div>
   </div>
 </footer>
 
-<!-- ═══════════════ TINY JS: scroll reveals ═════ -->
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.18/dist/lenis.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
 <script>
-const observer = new IntersectionObserver((entries) => {
-  entries.forEach(e => {
-    if (e.isIntersecting) {
-      e.target.classList.add('visible');
-      observer.unobserve(e.target);
+// Interactive preview tabs
+document.querySelectorAll('.stage-tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.stage-tab').forEach(b => {
+      b.classList.remove('active');
+      b.setAttribute('aria-selected', 'false');
+    });
+    document.querySelectorAll('.stage-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    btn.setAttribute('aria-selected', 'true');
+    const panel = document.getElementById('panel-' + btn.dataset.panel);
+    panel.classList.add('active');
+    if (window.gsap && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      gsap.fromTo(panel.children, { y: 12, opacity: 0 }, { y: 0, opacity: 1, duration: 0.35, stagger: 0.05, ease: 'power3.out' });
     }
   });
-}, { threshold: 0.12 });
+});
 
-document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+// Pointer spotlight on cards
+document.querySelectorAll('.card').forEach(card => {
+  card.addEventListener('pointermove', e => {
+    const r = card.getBoundingClientRect();
+    card.style.setProperty('--mx', `${e.clientX - r.left}px`);
+    card.style.setProperty('--my', `${e.clientY - r.top}px`);
+  });
+});
+
+// 3D tilt on device preview
+const phoneTilt = document.getElementById('phoneTilt');
+if (phoneTilt && window.matchMedia('(pointer: fine)').matches) {
+  phoneTilt.addEventListener('pointermove', e => {
+    const r = phoneTilt.getBoundingClientRect();
+    const rx = ((e.clientY - r.top) / r.height - 0.5) * -10;
+    const ry = ((e.clientX - r.left) / r.width - 0.5) * 12;
+    phoneTilt.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`;
+  });
+  phoneTilt.addEventListener('pointerleave', () => {
+    phoneTilt.style.transform = 'rotateX(0deg) rotateY(0deg)';
+  });
+}
+
+// GSAP + ScrollTrigger + Lenis
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+if (!reduceMotion && window.gsap && window.ScrollTrigger && window.Lenis) {
+  gsap.registerPlugin(ScrollTrigger);
+
+  const lenis = new Lenis({ duration: 1.15, smoothWheel: true });
+  lenis.on('scroll', ScrollTrigger.update);
+  gsap.ticker.add(time => lenis.raf(time * 1000));
+  gsap.ticker.lagSmoothing(0);
+
+  gsap.to('#scrollProgress', {
+    scaleX: 1,
+    ease: 'none',
+    scrollTrigger: { trigger: document.body, start: 'top top', end: 'bottom bottom', scrub: true }
+  });
+
+  gsap.from('.hero-line', {
+    yPercent: 110,
+    duration: 0.9,
+    stagger: 0.1,
+    ease: 'power4.out'
+  });
+
+  gsap.from('.hero-stagger', {
+    y: 22,
+    opacity: 0,
+    duration: 0.75,
+    stagger: 0.09,
+    delay: 0.15,
+    ease: 'power3.out'
+  });
+
+  gsap.to('#marqueeTrack', {
+    xPercent: -50,
+    repeat: -1,
+    duration: 24,
+    ease: 'none'
+  });
+
+  gsap.utils.toArray('.reveal-head').forEach(el => {
+    gsap.from(el, {
+      y: 28,
+      opacity: 0,
+      duration: 0.7,
+      ease: 'power3.out',
+      scrollTrigger: { trigger: el, start: 'top 85%', once: true }
+    });
+  });
+
+  gsap.from('.bento-card', {
+    y: 30,
+    opacity: 0,
+    duration: 0.65,
+    stagger: 0.08,
+    ease: 'power3.out',
+    scrollTrigger: { trigger: '.bento', start: 'top 82%', once: true }
+  });
+}
 </script>
-
 </body>
 </html>

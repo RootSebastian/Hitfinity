@@ -1,17 +1,15 @@
-# HITFINITY
+# HITFINITY v2.0
 
 [![Downloads](https://img.shields.io/github/downloads/RootSebastian/Hitfinity/total?label=downloads&labelColor=0A0E08&color=A6F511&style=flat-square)](https://github.com/RootSebastian/Hitfinity/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-A6F511?labelColor=0A0E08&style=flat-square)](LICENSE)
-[![Platform](https://img.shields.io/badge/platform-Android%20%7C%20iOS%20(pending)-A6F511?labelColor=0A0E08&style=flat-square)](https://github.com/RootSebastian/Hitfinity/releases)
+[![Platform](https://img.shields.io/badge/platform-Android%20%7C%20iOS%20%7C%20Linux-A6F511?labelColor=0A0E08&style=flat-square)](https://github.com/RootSebastian/Hitfinity/releases)
 [![Website](https://img.shields.io/badge/website-rootsebastian.github.io%2FHitfinity-A6F511?labelColor=0A0E08&style=flat-square)](https://rootsebastian.github.io/Hitfinity/)
 
-Offline-first fitness tracker — strength training, walking, body weight
-and nutrition in one clean, fast app. No accounts, no cloud, no tracking:
-all your data lives in a local database on your device.
+**Train, Compete, Track.** Hitfinity is an open-source, offline-first fitness and athletic performance app for Android, iOS, and Linux — combining strength training, RepDB form demos, live Readiness telemetry, 1v1 Arena friend duels, diet & body weight tracking, and GPS walks in one cohesive system.
 
 <p align="center">
   <a href="https://rootsebastian.github.io/Hitfinity/">
-    <img src="site_shots/shot_phone.png" alt="HITFINITY app — summary dashboard" width="230">
+    <img src="site_shots/shot_phone.png" alt="HITFINITY app — summary dashboard" width="240">
   </a>
 </p>
 
@@ -19,173 +17,59 @@ all your data lives in a local database on your device.
   <a href="https://rootsebastian.github.io/Hitfinity/">rootsebastian.github.io/Hitfinity</a>
 </p>
 
+## What's New in v2.0.0
+
+- **Arena (Compete with Friends)** — Earn XP & streak multipliers (`1.0x`–`1.5x`), climb **Bronze → Apex** tiers, unlock badges, hype friends' PR flexes, and launch **7-day 1v1 duels** (Volume War, Streak Survival, Session Sprint, Top Set Showdown).
+- **RepDB Form Demos** — 85+ exercises with start/peak WebP illustrations and step-by-step form cues inside the Exercise Library, Plan, and Active Workout screens.
+- **Unified Train & Diet Tabs** — **Plan** is integrated directly into **Train** (`Sessions | Plan | Readiness`), **Body Weight** is unified into **Diet**, and **Summary** sits centered in a floating pill dock.
+- **Live Readiness & Muscle Freshness** — Banister Fitness-Fatigue Readiness dial (`0–100`) and interactive front/back anatomical muscle freshness map (`HOT` / `RIPE` / `STALE`).
+- **Optional Supabase Cloud Sync & Auth** — Email/Password and Google OAuth sign-in with brute-force rate limiting and Row-Level Security (`supabase/schema.sql`), while staying 100% functional offline.
+- **Automated CI/CD** — Every push builds and tests APKs; `v*` tags publish signed Android APKs and unsigned iOS IPAs to GitHub Releases.
+
 ## Features
 
-- **Strength training** — guided active-workout screen with set logging,
-  rest timer, and draft recovery if the app closes mid-session
-- **Plans** — weekly schedule of your workouts
-- **Walking** — GPS-tracked outdoor walks with a live map and manual
-  treadmill entries
-- **Steps** — hardware step-counter integration with daily goals
-- **Body weight & nutrition** — weight log, diet goals, food diary with
-  macro breakdown
-- **Summary dashboard** — calories, macros, streaks and weekly stats
-- **Full theming** — Dark / AMOLED / Light modes and a runtime colour
-  theme: pick any hue and the entire skin re-tints around it
+- **Train (`Sessions | Plan | Readiness`)** — Active workout logger with rest timer, draft recovery, weekly split planner, and live Fitness-Fatigue readiness.
+- **Diet** — Daily calorie & macro rings (`Protein`, `Carbs`, `Fat`), water tracker, 160+ foods (including Indian staples), TDEE diet planner, and body weight trend chart.
+- **Summary** — Centered command hub with Day/Week/Month views, segmented rhythm bars, and tappable domain cards.
+- **Steps & Marathon** — Hardware step counter, GPS-mapped outdoor walks, treadmill logger, and race countdown cockpit.
+- **Arena** — Squad leaderboards, 1v1 duels, live activity feed, and athlete stat cards.
+- **Full Theming & Backups** — Light, Dark, and AMOLED modes, custom accent hues, and local JSON database backup/restore.
 
 ## Installation
 
-### From a release (Android, easiest)
+### From GitHub Releases (Android & iOS)
 
-1. Download `Hitfinity-v1.0.0-arm64.apk` from
-   [Releases](https://github.com/RootSebastian/Hitfinity/releases)
-   (arm64 covers virtually every modern phone; use `-arm32` on very old
-   32-bit devices, `-x64` on emulators)
-2. Open the file on your phone — Android will ask to allow installs from
-   unknown sources for your browser/files app; allow it once
-3. Install and train. No account, no setup.
+1. Open [Releases](https://github.com/RootSebastian/Hitfinity/releases) and download:
+   - **Android**: `app-arm64-v8a-release.apk` (recommended for modern phones), `app-armeabi-v7a-release.apk`, or `app-x86_64-release.apk`.
+   - **iOS**: `Hitfinity-ios-unsigned.ipa` (sideload via AltStore, Sideloadly, or `xtool`).
+2. Allow installation from unknown sources when prompted and launch.
 
-Verify your download against the SHA-256 checksums in the release notes.
+### From Source (Developers)
 
-### From source (developers)
-
-Requires the [Flutter SDK](https://docs.flutter.dev/get-started/install)
-(3.x stable) with the Android toolchain set up:
+Requires the [Flutter SDK](https://docs.flutter.dev/get-started/install) (3.x stable):
 
 ```bash
 git clone https://github.com/RootSebastian/Hitfinity.git
 cd Hitfinity
+cp .env.example .env
 flutter pub get
 flutter run
 ```
 
-The Drift database code (`lib/database/*.g.dart`) is committed, so no
-code generation is needed for a normal build. If you change the database
-schema in `app_database.dart`, regenerate with:
+*(Optional)* To enable cloud sync & Email/Google sign-in, paste your Supabase URL and Publishable Key into `.env` and run `supabase/schema.sql` in your Supabase SQL Editor.
+
+Run static analysis and tests:
 
 ```bash
-dart run build_runner build --delete-conflicting-outputs
-```
-
-Run the test suite:
-
-```bash
+flutter analyze
 flutter test
 ```
 
-## Project structure
-
-```
-Hitfinity/
-├── lib/
-│   ├── main.dart                      # Entry point: loads settings, opens DB, runs app
-│   ├── data/
-│   │   ├── exercise_catalog.dart      # 75+ exercises with muscle groups
-│   │   └── food_catalog.dart          # 160+ foods with macros
-│   ├── database/
-│   │   ├── app_database.dart          # Drift schema (9 tables)
-│   │   ├── app_database.g.dart        # Generated Drift code
-│   │   └── database_provider.dart     # Singleton DB access + queries
-│   ├── models/
-│   │   ├── models.dart                # Shared domain models
-│   │   ├── workout_draft.dart         # In-progress workout draft (recovery)
-│   │   └── walk_models.dart           # Walk session models
-│   ├── screens/
-│   │   ├── shell_screen.dart          # Bottom-nav shell + floating FAB dock
-│   │   ├── home_screen.dart           # Train tab: greeting, resume banner
-│   │   ├── plan_screen.dart           # Plan tab: weekly schedule
-│   │   ├── active_workout_screen.dart # Live session: sets, rest timer
-│   │   ├── summary_screen.dart        # Dashboard: calories, macros, streaks
-│   │   ├── body_weight_screen.dart    # Body tab: weight log, food diary
-│   │   ├── steps_screen.dart          # Steps tab: sensor, goals, history
-│   │   ├── walk_screen.dart           # Walks: GPS map, treadmill entry
-│   │   └── settings_screen.dart       # Theming, haptics, updates, about
-│   ├── services/
-│   │   ├── hit_settings.dart          # Persisted settings (ValueNotifiers)
-│   │   ├── secure_launcher.dart       # HTTPS-only, allowlisted URL launcher
-│   │   └── update_checker.dart        # GitHub Releases update checks
-│   ├── theme/
-│   │   ├── app_theme.dart             # Design tokens + full re-tint palette
-│   │   ├── aurora_background.dart     # Ambient drifting glows (12 fps)
-│   │   └── glass_card.dart            # Signature glass card widget
-│   └── widgets/
-│       ├── hit_widgets.dart           # Shared widget kit (rings, chips, tiles)
-│       ├── exercise_library.dart      # Searchable exercise picker sheet
-│       ├── exercise_tile.dart         # Exercise row with set counters
-│       ├── primary_button.dart        # Gradient CTA button
-│       ├── section_header.dart        # Section eyebrow + title
-│       └── stat_card.dart             # Stat tile
-├── test/
-│   └── widget_test.dart               # SecureLauncher + theme tests
-├── android/                           # Android platform files + launcher icons
-├── ios/                               # iOS platform files (build requires macOS)
-├── .github/workflows/
-│   └── download-stats.yml             # Daily download-count snapshot
-├── build_release.sh                   # Obfuscated release build script
-├── flutter_launcher_icons.yaml        # App icon generation config
-├── index.html                         # Marketing website
-├── pubspec.yaml
-└── LICENSE                            # MIT
-```
-
-## Tech stack
-
-- **Flutter** (Material 3) with Space Grotesk via `google_fonts`
-- **Drift** over local SQLite — all data stays on-device
-- `geolocator` + `flutter_map` (OpenStreetMap tiles) for walks
-- `pedometer` step sensor, `permission_handler` for runtime permissions
-- `fl_chart` for charts, `shared_preferences` for settings
-- `package_info_plus` + GitHub Releases API for in-app update checks
-
-## Permissions
-
-| Permission | Why |
-|---|---|
-| Activity recognition | Counting steps with the hardware sensor |
-| Location (while walking only) | Measuring outdoor walk distance |
-| Notifications | Walk-completion notices |
-| Ignore battery optimizations | Keeps GPS tracking alive during long walks |
-
-No permission is requested until you use the feature that needs it, and
-walks work fully without location if you decline.
-
-## Building a release
-
-```bash
-./build_release.sh
-```
-
-The script runs analysis + tests, then builds obfuscated, icon-tree-shaken
-artifacts: split-ABI APKs for direct distribution and an `.aab` for the
-Play Store. Back up `build/debug-symbols/` after every build — it is
-required to symbolicate stack traces from obfuscated releases.
-
-## Security & privacy
-
-- **Offline-first** — no accounts, no analytics; the only network calls
-  are OpenStreetMap map tiles on the walk screen, optional update checks
-  and allowlisted external links
-- **No secrets in source** — the repository contains no keys, tokens or
-  credentials
-- **Hardened external links** — every external URL passes an HTTPS-only,
-  host-allowlisted launcher (`lib/services/secure_launcher.dart`)
-- **Health data stays private** — workout, nutrition and weight data live
-  in the app's private database; shared preferences holds only UI prefs
-
-Report vulnerabilities by opening a private security advisory on GitHub
-rather than a public issue.
-
-## Download stats
-
-A nightly GitHub Action snapshots release download counts into
-`downloads/history.csv` and `downloads/snapshot.json` — the badge at the
-top of this README updates automatically.
-
 ## Contributing
 
-Issues and pull requests are welcome. Keep the codebase comment-light
-and match the existing style.
+Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
 
-## License
+## Credits & License
 
-[MIT](LICENSE) — free to use, modify and distribute.
+- **MIT License** — see [LICENSE](LICENSE).
+- **Exercise data by [RepDB](https://repdb.co)** — 512×512 WebP illustrations and step-by-step form cues (`RepDB/exercise-dataset`).

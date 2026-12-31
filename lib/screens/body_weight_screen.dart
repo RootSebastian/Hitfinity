@@ -1,15 +1,19 @@
 import 'dart:async';
+
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:fl_chart/fl_chart.dart';
 import 'package:intl/intl.dart';
+
+import '../data/food_catalog.dart';
 import '../database/app_database.dart';
 import '../database/database_provider.dart';
-import '../data/food_catalog.dart';
+import '../services/hit_settings.dart';
 import '../theme/app_theme.dart';
+import '../theme/aurora_background.dart';
 import '../theme/glass_card.dart';
 import '../widgets/hit_widgets.dart';
-import '../services/hit_settings.dart';
+import 'diet_planner_screen.dart';
 
 class BodyWeightScreen extends StatefulWidget {
   const BodyWeightScreen({super.key});
@@ -19,8 +23,6 @@ class BodyWeightScreen extends StatefulWidget {
 }
 
 class _BodyScreenState extends State<BodyWeightScreen> {
-  int _selectedView = 0;
-
   final NumberFormat _fmt = NumberFormat('#,##0.0');
   final NumberFormat _fmtInt = NumberFormat('#,##0');
 
@@ -35,8 +37,7 @@ class _BodyScreenState extends State<BodyWeightScreen> {
   String? _inputError;
 
   late final Stream<List<FoodEntryRow>> _foodStream =
-      DatabaseProvider.instance
-          .watchFoodEntriesForDay(DateTime.now());
+      DatabaseProvider.instance.watchFoodEntriesForDay(DateTime.now());
 
   DietGoals _goals = const DietGoals();
   StreamSubscription<DietGoals>? _goalsSub;
@@ -44,8 +45,7 @@ class _BodyScreenState extends State<BodyWeightScreen> {
   @override
   void initState() {
     super.initState();
-    _goalsSub =
-        DatabaseProvider.instance.watchDietGoals().listen((g) {
+    _goalsSub = DatabaseProvider.instance.watchDietGoals().listen((g) {
       if (mounted) setState(() => _goals = g);
     });
   }
@@ -66,8 +66,10 @@ class _BodyScreenState extends State<BodyWeightScreen> {
       return;
     }
 
-    await DatabaseProvider.instance
-        .insertBodyWeight(date: DateTime.now(), weightKg: value);
+    await DatabaseProvider.instance.insertBodyWeight(
+      date: DateTime.now(),
+      weightKg: value,
+    );
 
     if (mounted) {
       _inputCtrl.clear();
@@ -80,27 +82,25 @@ class _BodyScreenState extends State<BodyWeightScreen> {
     final searchCtrl = TextEditingController();
     var category = 'All';
 
-    await showModalBottomSheet(
+    await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (sheetContext) {
         final theme = Theme.of(sheetContext);
+        final pal = AppTheme.paletteOf(sheetContext);
         return StatefulBuilder(
           builder: (sheetContext, setSheetState) {
-            final foods =
-                FoodCatalog.search(searchCtrl.text, category);
+            final foods = FoodCatalog.search(searchCtrl.text, category);
 
             return Container(
-              height:
-                  MediaQuery.of(sheetContext).size.height * 0.85,
+              height: MediaQuery.of(sheetContext).size.height * 0.85,
               decoration: BoxDecoration(
-                color: AppTheme.surfaceAlt,
-                borderRadius: BorderRadius.vertical(
-                    top: Radius.circular(AppTheme.radius2XL)),
-                border: Border(
-                  top: BorderSide(color: AppTheme.hairlineDark),
+                color: pal.surface,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(AppTheme.radius2XL),
                 ),
+                border: Border(top: BorderSide(color: pal.hairline)),
               ),
               child: Column(
                 children: [
@@ -109,44 +109,45 @@ class _BodyScreenState extends State<BodyWeightScreen> {
                     width: 40,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: AppTheme.track,
+                      color: pal.track,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(
-                        AppTheme.spaceMD,
-                        AppTheme.spaceMD,
-                        AppTheme.spaceSM,
-                        AppTheme.spaceSM),
+                      AppTheme.spaceLG,
+                      AppTheme.spaceMD,
+                      AppTheme.spaceSM,
+                      AppTheme.spaceSM,
+                    ),
                     child: Row(
                       children: [
                         Expanded(
                           child: Text(
                             'Add food',
-                            style: theme.textTheme.titleLarge
-                                ?.copyWith(
-                              fontWeight: FontWeight.w700,
+                            style: theme.textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              color: pal.text,
                             ),
                           ),
                         ),
                         IconButton(
-                          icon: const Icon(Icons.close),
-                          onPressed: () =>
-                              Navigator.pop(sheetContext),
+                          icon: Icon(Icons.close_rounded, color: pal.textMuted),
+                          onPressed: () => Navigator.pop(sheetContext),
                         ),
                       ],
                     ),
                   ),
                   Padding(
                     padding: const EdgeInsets.symmetric(
-                        horizontal: AppTheme.spaceMD),
+                      horizontal: AppTheme.spaceMD,
+                    ),
                     child: TextField(
                       controller: searchCtrl,
                       autofocus: false,
                       decoration: const InputDecoration(
                         hintText: 'Search 75+ foods…',
-                        prefixIcon: Icon(Icons.search),
+                        prefixIcon: Icon(Icons.search_rounded),
                         isDense: true,
                       ),
                       onChanged: (_) => setSheetState(() {}),
@@ -158,19 +159,16 @@ class _BodyScreenState extends State<BodyWeightScreen> {
                     child: ListView.separated(
                       scrollDirection: Axis.horizontal,
                       padding: const EdgeInsets.symmetric(
-                          horizontal: AppTheme.spaceMD),
-                      itemCount:
-                          FoodCatalog.categories.length,
-                      separatorBuilder: (_, _) =>
-                          const SizedBox(width: 6),
+                        horizontal: AppTheme.spaceMD,
+                      ),
+                      itemCount: FoodCatalog.categories.length,
+                      separatorBuilder: (_, _) => const SizedBox(width: 6),
                       itemBuilder: (context, index) {
-                        final c =
-                            FoodCatalog.categories[index];
+                        final c = FoodCatalog.categories[index];
                         return HitChip(
                           label: c,
                           selected: c == category,
-                          onTap: () => setSheetState(
-                              () => category = c),
+                          onTap: () => setSheetState(() => category = c),
                         );
                       },
                     ),
@@ -181,16 +179,15 @@ class _BodyScreenState extends State<BodyWeightScreen> {
                         ? Center(
                             child: Text(
                               'No foods found',
-                              style: theme.textTheme.bodyLarge
-                                  ?.copyWith(
-                                color: theme.colorScheme
-                                    .onSurfaceVariant,
+                              style: theme.textTheme.bodyLarge?.copyWith(
+                                color: pal.textMuted,
                               ),
                             ),
                           )
                         : ListView.builder(
                             padding: const EdgeInsets.only(
-                                bottom: AppTheme.spaceSM),
+                              bottom: AppTheme.spaceSM,
+                            ),
                             itemCount: foods.length,
                             itemBuilder: (context, index) {
                               final food = foods[index];
@@ -198,25 +195,26 @@ class _BodyScreenState extends State<BodyWeightScreen> {
                                 dense: true,
                                 title: Text(
                                   food.name,
-                                  style: theme.textTheme
-                                      .titleSmall?.copyWith(
-                                    fontWeight:
-                                        FontWeight.w600,
+                                  style: theme.textTheme.titleSmall?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                    color: pal.text,
                                   ),
                                 ),
                                 subtitle: Text(
                                   '${food.kcal.round()} kcal / 100 ${food.unit}\n'
-                                  'Protein ${_trim(food.protein)}g · '
-                                  'Carbs ${_trim(food.carbs)}g · '
-                                  'Fat ${_trim(food.fat)}g',
-                                  style:
-                                      theme.textTheme.bodySmall,
+                                  'P ${_trim(food.protein)}g · '
+                                  'C ${_trim(food.carbs)}g · '
+                                  'F ${_trim(food.fat)}g',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: pal.textMuted,
+                                  ),
                                 ),
                                 isThreeLine: true,
-                                trailing:       Icon(
-                                    Icons.add_circle,
-                                    size: 20,
-                                    color: AppTheme.lime),
+                                trailing: Icon(
+                                  Icons.add_circle_outline_rounded,
+                                  size: 21,
+                                  color: pal.accentText,
+                                ),
                                 onTap: () {
                                   Navigator.pop(sheetContext);
                                   _showAmountDialog(food);
@@ -225,21 +223,20 @@ class _BodyScreenState extends State<BodyWeightScreen> {
                             },
                           ),
                   ),
-                  Padding(
-                    padding: const EdgeInsets.all(
-                        AppTheme.spaceMD),
-                    child: OutlinedButton.icon(
-                      onPressed: () {
-                        Navigator.pop(sheetContext);
-                        _showQuickCaloriesDialog();
-                      },
-                      icon: const Icon(Icons.bolt,
-                          size: 18),
-                      label: const Text(
-                          'Quick add — calories only'),
-                      style: OutlinedButton.styleFrom(
-                        minimumSize:
-                            const Size.fromHeight(48),
+                  SafeArea(
+                    top: false,
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppTheme.spaceMD),
+                      child: OutlinedButton.icon(
+                        onPressed: () {
+                          Navigator.pop(sheetContext);
+                          _showQuickCaloriesDialog();
+                        },
+                        icon: const Icon(Icons.bolt_rounded, size: 18),
+                        label: const Text('Quick add — calories only'),
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size.fromHeight(48),
+                        ),
                       ),
                     ),
                   ),
@@ -260,19 +257,17 @@ class _BodyScreenState extends State<BodyWeightScreen> {
           ? food.servings.first.amount.toString()
           : '100',
     );
-    var chosenLabel = food.servings.isNotEmpty
-        ? food.servings.first.label
-        : '';
+    var chosenLabel =
+        food.servings.isNotEmpty ? food.servings.first.label : '';
 
-    final result =
-        await showDialog<({double amount, String label})>(
+    final result = await showDialog<({double amount, String label})>(
       context: context,
       builder: (dialogContext) {
         final theme = Theme.of(dialogContext);
+        final pal = AppTheme.paletteOf(dialogContext);
         return StatefulBuilder(
           builder: (dialogContext, setDialogState) {
-            final amount =
-                double.tryParse(amountCtrl.text) ?? 0;
+            final amount = double.tryParse(amountCtrl.text) ?? 0;
             final factor = amount / 100;
             final kcal = food.kcal * factor;
             final p = food.protein * factor;
@@ -283,25 +278,22 @@ class _BodyScreenState extends State<BodyWeightScreen> {
               title: Text(food.name),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment:
-                    CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   TextField(
                     controller: amountCtrl,
                     autofocus: true,
-                    keyboardType: const TextInputType
-                        .numberWithOptions(decimal: true),
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
                     inputFormatters: [
-                      FilteringTextInputFormatter.allow(
-                          RegExp(r'^\d*\.?\d*')),
+                      FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*')),
                     ],
                     decoration: InputDecoration(
                       labelText:
                           'Amount (${food.unit == 'ml' ? 'ml' : 'grams'})',
                       suffixText: food.unit,
                     ),
-                    onChanged: (_) => setDialogState(
-                        () => chosenLabel = ''),
+                    onChanged: (_) => setDialogState(() => chosenLabel = ''),
                   ),
                   const SizedBox(height: AppTheme.spaceMD),
                   Wrap(
@@ -312,53 +304,38 @@ class _BodyScreenState extends State<BodyWeightScreen> {
                         ActionChip(
                           label: Text(s.label),
                           onPressed: () {
-                            amountCtrl.text =
-                                s.amount.toString();
-                            setDialogState(
-                                () => chosenLabel = s.label);
+                            amountCtrl.text = s.amount.toString();
+                            setDialogState(() => chosenLabel = s.label);
                           },
                         ),
                       if (food.servings.isEmpty)
                         for (final g in [50, 100, 150, 200])
                           ActionChip(
-                            label:
-                                Text('$g${food.unit}'),
+                            label: Text('$g${food.unit}'),
                             onPressed: () {
-                              amountCtrl.text =
-                                  g.toString();
-                              setDialogState(
-                                  () => chosenLabel = '');
+                              amountCtrl.text = g.toString();
+                              setDialogState(() => chosenLabel = '');
                             },
                           ),
                     ],
                   ),
                   const SizedBox(height: AppTheme.spaceMD),
-
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.all(
-                        AppTheme.spaceMD),
+                    padding: const EdgeInsets.all(AppTheme.spaceMD),
                     decoration: BoxDecoration(
-                      color: theme.colorScheme
-                          .primaryContainer,
-                      borderRadius:
-                          BorderRadius.circular(
-                              AppTheme.radiusMD),
+                      color: pal.surfaceAlt,
+                      borderRadius: BorderRadius.circular(AppTheme.radiusMD),
+                      border: Border.all(color: pal.hairline),
                     ),
                     child: Column(
                       children: [
                         Text(
                           '${kcal.round()} kcal',
-                          style: theme
-                              .textTheme.headlineSmall
-                              ?.copyWith(
-                            fontWeight:
-                                FontWeight.w800,
-                            color: AppTheme.lime,
-                            fontFeatures: const [
-                              FontFeature
-                                  .tabularFigures()
-                            ],
+                          style: theme.textTheme.headlineSmall?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            color: pal.accentText,
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
                         const SizedBox(height: 4),
@@ -366,10 +343,8 @@ class _BodyScreenState extends State<BodyWeightScreen> {
                           'Protein ${_trim(p)}g · '
                           'Carbs ${_trim(c)}g · '
                           'Fat ${_trim(f)}g',
-                          style: theme.textTheme.bodySmall
-                              ?.copyWith(
-                            color: theme.colorScheme
-                                .onSurfaceVariant,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: pal.textMuted,
                           ),
                         ),
                       ],
@@ -379,20 +354,17 @@ class _BodyScreenState extends State<BodyWeightScreen> {
               ),
               actions: [
                 TextButton(
-                  onPressed: () =>
-                      Navigator.pop(dialogContext),
+                  onPressed: () => Navigator.pop(dialogContext),
                   child: const Text('Cancel'),
                 ),
                 FilledButton(
                   onPressed: () {
-                    final a =
-                        double.tryParse(amountCtrl.text);
+                    final a = double.tryParse(amountCtrl.text);
                     if (a == null || a <= 0) return;
                     final label = chosenLabel.isNotEmpty
                         ? chosenLabel
                         : '${_trim(a)} ${food.unit}';
-                    Navigator.pop(dialogContext,
-                        (amount: a, label: label));
+                    Navigator.pop(dialogContext, (amount: a, label: label));
                   },
                   child: const Text('Add'),
                 ),
@@ -424,8 +396,8 @@ class _BodyScreenState extends State<BodyWeightScreen> {
     final kcalCtrl = TextEditingController();
     final proteinCtrl = TextEditingController();
 
-    final result = await showDialog<
-        ({String name, double kcal, double protein})>(
+    final result =
+        await showDialog<({String name, double kcal, double protein})>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Quick add'),
@@ -435,64 +407,57 @@ class _BodyScreenState extends State<BodyWeightScreen> {
             TextField(
               controller: nameCtrl,
               decoration: const InputDecoration(
-                labelText: 'What did you eat? (optional)',
-                hintText: 'e.g., Momos',
-                prefixIcon: Icon(Icons.restaurant),
+                labelText: 'Item (optional)',
+                hintText: 'e.g., Meal',
+                prefixIcon: Icon(Icons.restaurant_rounded),
               ),
             ),
             const SizedBox(height: AppTheme.spaceMD),
             TextField(
               controller: kcalCtrl,
               autofocus: true,
-              keyboardType: const TextInputType
-                  .numberWithOptions(decimal: true),
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
               inputFormatters: [
-                FilteringTextInputFormatter.allow(
-                    RegExp(r'^\d*\.?\d*')),
+                FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*')),
               ],
               decoration: const InputDecoration(
                 labelText: 'Calories (kcal)',
                 hintText: 'e.g., 350',
-                prefixIcon:
-                    Icon(Icons.local_fire_department),
+                prefixIcon: Icon(Icons.local_fire_department_rounded),
               ),
             ),
             const SizedBox(height: AppTheme.spaceMD),
             TextField(
               controller: proteinCtrl,
-              keyboardType: const TextInputType
-                  .numberWithOptions(decimal: true),
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
               inputFormatters: [
-                FilteringTextInputFormatter.allow(
-                    RegExp(r'^\d*\.?\d*')),
+                FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*')),
               ],
               decoration: const InputDecoration(
                 labelText: 'Protein (g, optional)',
                 hintText: 'e.g., 20',
-                prefixIcon: Icon(Icons.fitness_center),
+                prefixIcon: Icon(Icons.fitness_center_rounded),
               ),
             ),
           ],
         ),
         actions: [
           TextButton(
-            onPressed: () =>
-                Navigator.pop(dialogContext),
+            onPressed: () => Navigator.pop(dialogContext),
             child: const Text('Cancel'),
           ),
           FilledButton(
             onPressed: () {
-              final kcal =
-                  double.tryParse(kcalCtrl.text);
+              final kcal = double.tryParse(kcalCtrl.text);
               if (kcal == null || kcal <= 0) return;
               Navigator.pop(dialogContext, (
                 name: nameCtrl.text.trim().isEmpty
                     ? 'Quick add'
                     : nameCtrl.text.trim(),
                 kcal: kcal,
-                protein: double.tryParse(
-                        proteinCtrl.text) ??
-                    0,
+                protein: double.tryParse(proteinCtrl.text) ?? 0,
               ));
             },
             child: const Text('Add'),
@@ -517,14 +482,10 @@ class _BodyScreenState extends State<BodyWeightScreen> {
   }
 
   Future<void> _showGoalsDialog() async {
-    final kcalCtrl = TextEditingController(
-        text: _goals.calories.toString());
-    final pCtrl = TextEditingController(
-        text: _goals.protein.toString());
-    final cCtrl = TextEditingController(
-        text: _goals.carbs.toString());
-    final fCtrl = TextEditingController(
-        text: _goals.fat.toString());
+    final kcalCtrl = TextEditingController(text: _goals.calories.toString());
+    final pCtrl = TextEditingController(text: _goals.protein.toString());
+    final cCtrl = TextEditingController(text: _goals.carbs.toString());
+    final fCtrl = TextEditingController(text: _goals.fat.toString());
 
     final result = await showDialog<bool>(
       context: context,
@@ -533,22 +494,22 @@ class _BodyScreenState extends State<BodyWeightScreen> {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _goalField(kcalCtrl, 'Calories (kcal)',
-                Icons.local_fire_department),
+            _goalField(
+              kcalCtrl,
+              'Calories (kcal)',
+              Icons.local_fire_department_rounded,
+            ),
             const SizedBox(height: AppTheme.spaceMD),
-            _goalField(pCtrl, 'Protein (g)',
-                Icons.fitness_center),
+            _goalField(pCtrl, 'Protein (g)', Icons.fitness_center_rounded),
             const SizedBox(height: AppTheme.spaceMD),
-            _goalField(cCtrl, 'Carbs (g)', Icons.grain),
+            _goalField(cCtrl, 'Carbs (g)', Icons.grain_rounded),
             const SizedBox(height: AppTheme.spaceMD),
-            _goalField(fCtrl, 'Fat (g)',
-                Icons.water_drop_outlined),
+            _goalField(fCtrl, 'Fat (g)', Icons.water_drop_outlined),
           ],
         ),
         actions: [
           TextButton(
-            onPressed: () =>
-                Navigator.pop(dialogContext, false),
+            onPressed: () => Navigator.pop(dialogContext, false),
             child: const Text('Cancel'),
           ),
           FilledButton(
@@ -585,14 +546,11 @@ class _BodyScreenState extends State<BodyWeightScreen> {
     fCtrl.dispose();
   }
 
-  Widget _goalField(TextEditingController ctrl,
-      String label, IconData icon) {
+  Widget _goalField(TextEditingController ctrl, String label, IconData icon) {
     return TextField(
       controller: ctrl,
       keyboardType: TextInputType.number,
-      inputFormatters: [
-        FilteringTextInputFormatter.digitsOnly
-      ],
+      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
       decoration: InputDecoration(
         labelText: label,
         prefixIcon: Icon(icon),
@@ -601,88 +559,35 @@ class _BodyScreenState extends State<BodyWeightScreen> {
     );
   }
 
-  String _trim(double v) => v == v.roundToDouble()
-      ? v.round().toString()
-      : v.toStringAsFixed(1);
+  String _trim(double v) =>
+      v == v.roundToDouble() ? v.round().toString() : v.toStringAsFixed(1);
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            ScreenTitle(
-              'Body',
-              subtitle: DateFormat('EEEE, MMM d')
-                  .format(DateTime.now())
-                  .toUpperCase(),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                  horizontal: AppTheme.spaceLG),
-              child: SegmentSwitch(
-                options: const ['Weight', 'Diet'],
-                index: _selectedView,
-                onChanged: (i) =>
-                    setState(() => _selectedView = i),
+      body: AuroraBackground(
+        child: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              ScreenTitle(
+                'Diet',
+                subtitle: DateFormat('EEEE, MMM d')
+                    .format(DateTime.now())
+                    .toUpperCase(),
               ),
-            ),
-            Expanded(
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 250),
-                child: KeyedSubtree(
-                  key: ValueKey(_selectedView),
-                  child: _selectedView == 0
-                      ? _buildWeightView()
-                      : _buildDietView(),
-                ),
-              ),
-            ),
-          ],
+              const SizedBox(height: AppTheme.spaceXS),
+              Expanded(child: _buildDietView()),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildWeightView() {
-    return StreamBuilder<List<BodyWeightRow>>(
-      stream: _weightsStream,
-      builder: (context, snapshot) {
-        final newest = snapshot.data ?? [];
-        final entries = newest.reversed.toList();
-
-        return ListView(
-          padding: const EdgeInsets.fromLTRB(
-              AppTheme.spaceLG,
-              AppTheme.spaceLG,
-              AppTheme.spaceLG,
-              96),
-          children: [
-            _buildQuickAddBar(Theme.of(context)),
-            const SizedBox(height: AppTheme.spaceLG),
-            if (entries.isEmpty)
-              _buildWeightEmptyState(Theme.of(context))
-            else ...[
-              _buildWeightHero(
-                  Theme.of(context), entries),
-              const SectionHeader('TREND'),
-              entries.length >= 2
-                  ? _buildChartCard(
-                      Theme.of(context), entries)
-                  : _buildChartHint(Theme.of(context)),
-              const SectionHeader('HISTORY'),
-              ..._buildHistoryList(
-                  Theme.of(context), entries),
-            ],
-          ],
-        );
-      },
-    );
-  }
-
   Widget _buildQuickAddBar(ThemeData theme) {
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
           child: TextField(
@@ -694,14 +599,12 @@ class _BodyScreenState extends State<BodyWeightScreen> {
             },
             onSubmitted: (_) => _saveWeight(),
             textInputAction: TextInputAction.done,
-            keyboardType: const TextInputType
-                .numberWithOptions(decimal: true),
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
             decoration: InputDecoration(
-              hintText: 'Today\'s weight…',
+              hintText: "Today's weight…",
               errorText: _inputError,
               errorStyle: const TextStyle(fontSize: 11),
-              prefixIcon: const Icon(
-                  Icons.monitor_weight_outlined),
+              prefixIcon: const Icon(Icons.monitor_weight_outlined),
               suffixText: 'kg',
             ),
           ),
@@ -713,10 +616,9 @@ class _BodyScreenState extends State<BodyWeightScreen> {
             onPressed: _saveWeight,
             style: FilledButton.styleFrom(
               minimumSize: const Size(80, 52),
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 20),
+              padding: const EdgeInsets.symmetric(horizontal: 20),
             ),
-            child: const Text('LOG'),
+            child: const Text('Log'),
           ),
         ),
       ],
@@ -724,15 +626,15 @@ class _BodyScreenState extends State<BodyWeightScreen> {
   }
 
   Widget _buildWeightHero(
-      ThemeData theme, List<BodyWeightRow> entries) {
+    ThemeData theme,
+    HitPalette pal,
+    List<BodyWeightRow> entries,
+  ) {
     final latest = entries.last;
     final previous =
         entries.length >= 2 ? entries[entries.length - 2] : null;
-    final delta = previous != null
-        ? latest.weightKg - previous.weightKg
-        : null;
-    final totalDelta =
-        latest.weightKg - entries.first.weightKg;
+    final delta = previous != null ? latest.weightKg - previous.weightKg : null;
+    final totalDelta = latest.weightKg - entries.first.weightKg;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -740,27 +642,26 @@ class _BodyScreenState extends State<BodyWeightScreen> {
         Text(
           'CURRENT WEIGHT',
           style: theme.textTheme.labelSmall?.copyWith(
-            letterSpacing: 2.5,
-            color: theme.colorScheme.onSurfaceVariant,
+            letterSpacing: 1.4,
+            fontWeight: FontWeight.w700,
+            color: pal.textMuted,
           ),
         ),
-        const SizedBox(height: AppTheme.spaceSM),
+        const SizedBox(height: AppTheme.spaceXS),
         Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             TweenAnimationBuilder<double>(
               tween: Tween<double>(end: latest.weightKg),
-              duration: const Duration(milliseconds: 700),
+              duration: const Duration(milliseconds: 600),
               curve: Curves.easeOutCubic,
               builder: (context, value, _) => Text(
                 _fmt.format(value),
-                style:
-                    theme.textTheme.displayMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
+                style: theme.textTheme.displayMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
                   letterSpacing: -1.8,
-                  fontFeatures: const [
-                    FontFeature.tabularFigures()
-                  ],
+                  color: pal.text,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
             ),
@@ -769,29 +670,25 @@ class _BodyScreenState extends State<BodyWeightScreen> {
               padding: const EdgeInsets.only(bottom: 8),
               child: Text(
                 'kg',
-                style:
-                    theme.textTheme.titleMedium?.copyWith(
-                  color: AppTheme.lime,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  color: pal.accentText,
                   fontWeight: FontWeight.w700,
                 ),
               ),
             ),
           ],
         ),
-        const SizedBox(height: AppTheme.spaceLG),
+        const SizedBox(height: AppTheme.spaceMD),
         GlassCard(
           padding: EdgeInsets.zero,
           child: IntrinsicHeight(
             child: Row(
               children: [
-                _deltaCell(
-                    theme, 'SINCE LAST', delta),
-                _vd(theme),
-                _deltaCell(
-                    theme, 'SINCE START', totalDelta),
-                _vd(theme),
-                _cell(theme,
-                    '${entries.length}', 'ENTRIES'),
+                _deltaCell(theme, pal, 'SINCE LAST', delta),
+                _vd(pal),
+                _deltaCell(theme, pal, 'SINCE START', totalDelta),
+                _vd(pal),
+                _cell(theme, pal, '${entries.length}', 'ENTRIES'),
               ],
             ),
           ),
@@ -800,14 +697,13 @@ class _BodyScreenState extends State<BodyWeightScreen> {
     );
   }
 
-  Widget _vd(ThemeData theme) => Container(
+  Widget _vd(HitPalette pal) => Container(
         width: 1,
-        margin: const EdgeInsets.symmetric(vertical: 14),
-        color: AppTheme.hairlineDark,
+        margin: const EdgeInsets.symmetric(vertical: 12),
+        color: pal.hairline,
       );
 
-  Widget _cell(ThemeData theme, String value,
-      String label) {
+  Widget _cell(ThemeData theme, HitPalette pal, String value, String label) {
     return Expanded(
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 14),
@@ -815,23 +711,19 @@ class _BodyScreenState extends State<BodyWeightScreen> {
           children: [
             Text(
               value,
-              style:
-                  theme.textTheme.titleLarge?.copyWith(
+              style: theme.textTheme.titleLarge?.copyWith(
                 fontWeight: FontWeight.w800,
-                fontFeatures: const [
-                  FontFeature.tabularFigures()
-                ],
+                color: pal.text,
+                fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
             const SizedBox(height: 2),
             Text(
               label,
-              style:
-                  theme.textTheme.labelSmall?.copyWith(
+              style: theme.textTheme.labelSmall?.copyWith(
                 fontSize: 9,
-                letterSpacing: 1.5,
-                color: theme.colorScheme
-                    .onSurfaceVariant,
+                letterSpacing: 1.1,
+                color: pal.textMuted,
               ),
             ),
           ],
@@ -841,28 +733,29 @@ class _BodyScreenState extends State<BodyWeightScreen> {
   }
 
   Widget _deltaCell(
-      ThemeData theme, String label, double? delta) {
+    ThemeData theme,
+    HitPalette pal,
+    String label,
+    double? delta,
+  ) {
     final isUp = (delta ?? 0) >= 0;
     final color = delta == null
-        ? theme.colorScheme.onSurfaceVariant
-        : (isUp ? AppTheme.coral : AppTheme.mint);
+        ? pal.textMuted
+        : (isUp ? pal.coral : pal.mint);
     return Expanded(
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 14),
         child: Column(
           children: [
             Row(
-              mainAxisAlignment:
-                  MainAxisAlignment.center,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Icon(
                   delta == null
                       ? Icons.remove
                       : (isUp
-                          ? Icons
-                              .arrow_upward_rounded
-                          : Icons
-                              .arrow_downward_rounded),
+                          ? Icons.arrow_upward_rounded
+                          : Icons.arrow_downward_rounded),
                   size: 13,
                   color: color,
                 ),
@@ -871,13 +764,10 @@ class _BodyScreenState extends State<BodyWeightScreen> {
                   delta == null
                       ? '—'
                       : '${delta >= 0 ? '+' : ''}${delta.toStringAsFixed(1)}',
-                  style: theme.textTheme.titleLarge
-                      ?.copyWith(
+                  style: theme.textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.w800,
                     color: color,
-                    fontFeatures: const [
-                      FontFeature.tabularFigures()
-                    ],
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
               ],
@@ -885,12 +775,10 @@ class _BodyScreenState extends State<BodyWeightScreen> {
             const SizedBox(height: 2),
             Text(
               label,
-              style:
-                  theme.textTheme.labelSmall?.copyWith(
+              style: theme.textTheme.labelSmall?.copyWith(
                 fontSize: 9,
-                letterSpacing: 1.5,
-                color: theme.colorScheme
-                    .onSurfaceVariant,
+                letterSpacing: 1.1,
+                color: pal.textMuted,
               ),
             ),
           ],
@@ -900,8 +788,10 @@ class _BodyScreenState extends State<BodyWeightScreen> {
   }
 
   Widget _buildChartCard(
-      ThemeData theme, List<BodyWeightRow> entries) {
-    final scheme = theme.colorScheme;
+    ThemeData theme,
+    HitPalette pal,
+    List<BodyWeightRow> entries,
+  ) {
     final firstDate = entries.first.date;
 
     final spots = <FlSpot>[
@@ -912,12 +802,9 @@ class _BodyScreenState extends State<BodyWeightScreen> {
         ),
     ];
 
-    final weights =
-        entries.map((e) => e.weightKg).toList();
-    final minY =
-        weights.reduce((a, b) => a < b ? a : b) - 1.5;
-    final maxY =
-        weights.reduce((a, b) => a > b ? a : b) + 1.5;
+    final weights = entries.map((e) => e.weightKg).toList();
+    final minY = weights.reduce((a, b) => a < b ? a : b) - 1.5;
+    final maxY = weights.reduce((a, b) => a > b ? a : b) + 1.5;
 
     return GlassCard(
       child: SizedBox(
@@ -931,29 +818,26 @@ class _BodyScreenState extends State<BodyWeightScreen> {
               drawVerticalLine: false,
               horizontalInterval: 1,
               getDrawingHorizontalLine: (v) => FlLine(
-                color: scheme.outlineVariant
-                    .withValues(alpha: 0.6),
+                color: pal.hairline,
                 strokeWidth: 1,
               ),
             ),
             titlesData: FlTitlesData(
               topTitles: const AxisTitles(
-                  sideTitles:
-                      SideTitles(showTitles: false)),
+                sideTitles: SideTitles(showTitles: false),
+              ),
               rightTitles: const AxisTitles(
-                  sideTitles:
-                      SideTitles(showTitles: false)),
+                sideTitles: SideTitles(showTitles: false),
+              ),
               leftTitles: AxisTitles(
                 sideTitles: SideTitles(
                   showTitles: true,
                   reservedSize: 36,
                   getTitlesWidget: (value, meta) => Text(
                     value.toStringAsFixed(0),
-                    style: theme.textTheme.labelSmall
-                        ?.copyWith(
-                      color:
-                          scheme.onSurfaceVariant,
-                      fontSize: 9,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: pal.textMuted,
+                      fontSize: 9.5,
                     ),
                   ),
                 ),
@@ -961,24 +845,16 @@ class _BodyScreenState extends State<BodyWeightScreen> {
               bottomTitles: AxisTitles(
                 sideTitles: SideTitles(
                   showTitles: true,
-                  interval:
-                      _labelInterval(entries.length),
+                  interval: _labelInterval(entries.length),
                   getTitlesWidget: (value, meta) {
-                    final date = firstDate.add(
-                        Duration(
-                            days: value.toInt()));
+                    final date = firstDate.add(Duration(days: value.toInt()));
                     return Padding(
-                      padding:
-                          const EdgeInsets.only(top: 6),
+                      padding: const EdgeInsets.only(top: 6),
                       child: Text(
-                        DateFormat('d MMM')
-                            .format(date),
-                        style: theme
-                            .textTheme.labelSmall
-                            ?.copyWith(
-                          color: scheme
-                              .onSurfaceVariant,
-                          fontSize: 9,
+                        DateFormat('d MMM').format(date),
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: pal.textMuted,
+                          fontSize: 9.5,
                         ),
                       ),
                     );
@@ -992,19 +868,16 @@ class _BodyScreenState extends State<BodyWeightScreen> {
                 spots: spots,
                 isCurved: true,
                 preventCurveOverShooting: true,
-                gradient: LinearGradient(
-                  colors: AppTheme.heroGradient.colors,
-                ),
+                gradient: LinearGradient(colors: [pal.accent, pal.mint]),
                 barWidth: 3,
                 dotData: FlDotData(
                   show: true,
-                  getDotPainter: (spot, percent,
-                          barData, index) =>
+                  getDotPainter: (spot, percent, barData, index) =>
                       FlDotCirclePainter(
                     radius: 4.5,
-                    color: AppTheme.lime,
+                    color: pal.accentText,
                     strokeWidth: 2,
-                    strokeColor: AppTheme.canvas,
+                    strokeColor: pal.surface,
                   ),
                 ),
                 belowBarData: BarAreaData(
@@ -1013,22 +886,23 @@ class _BodyScreenState extends State<BodyWeightScreen> {
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
-                      AppTheme.lime.withValues(alpha: 0.22),
-                      AppTheme.lime.withValues(alpha: 0.0),
+                      pal.accent.withValues(alpha: 0.18),
+                      pal.accent.withValues(alpha: 0.0),
                     ],
                   ),
                 ),
               ),
             ],
             lineTouchData: LineTouchData(
-              touchTooltipData:
-                  LineTouchTooltipData(
+              touchTooltipData: LineTouchTooltipData(
+                getTooltipColor: (_) => pal.surfaceAlt,
                 getTooltipItems: (spots) => spots
                     .map((s) => LineTooltipItem(
                           '${s.y.toStringAsFixed(1)} kg',
-                          const TextStyle(
-                              fontWeight:
-                                  FontWeight.w700),
+                          TextStyle(
+                            color: pal.text,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ))
                     .toList(),
               ),
@@ -1046,21 +920,16 @@ class _BodyScreenState extends State<BodyWeightScreen> {
     return 10;
   }
 
-  Widget _buildChartHint(ThemeData theme) {
+  Widget _buildChartHint(ThemeData theme, HitPalette pal) {
     return GlassCard(
       child: Row(
         children: [
-          Icon(Icons.show_chart,
-              color: AppTheme.lime, size: 28),
+          Icon(Icons.show_chart_rounded, color: pal.accentText, size: 22),
           const SizedBox(width: AppTheme.spaceMD),
           Expanded(
             child: Text(
               'One more entry and your trend line appears here.',
-              style: theme.textTheme.bodyMedium
-                  ?.copyWith(
-                color: theme.colorScheme
-                    .onSurfaceVariant,
-              ),
+              style: theme.textTheme.bodyMedium?.copyWith(color: pal.textMuted),
             ),
           ),
         ],
@@ -1069,83 +938,72 @@ class _BodyScreenState extends State<BodyWeightScreen> {
   }
 
   List<Widget> _buildHistoryList(
-      ThemeData theme, List<BodyWeightRow> entries) {
+    ThemeData theme,
+    HitPalette pal,
+    List<BodyWeightRow> entries,
+  ) {
     final display = entries.reversed.toList();
     return [
       for (var i = 0; i < display.length; i++)
         _buildWeightEntryRow(
           theme,
+          pal,
           display[i],
-          i + 1 < display.length
-              ? display[i + 1]
-              : null,
+          i + 1 < display.length ? display[i + 1] : null,
         ),
     ];
   }
 
   Widget _buildWeightEntryRow(
     ThemeData theme,
+    HitPalette pal,
     BodyWeightRow entry,
     BodyWeightRow? prev,
   ) {
-    final scheme = theme.colorScheme;
-    final delta =
-        prev != null ? entry.weightKg - prev.weightKg : null;
+    final delta = prev != null ? entry.weightKg - prev.weightKg : null;
     final isUp = (delta ?? 0) >= 0;
-    final pillColor = isUp ? AppTheme.coral : AppTheme.mint;
+    final pillColor = isUp ? pal.coral : pal.mint;
 
     return Padding(
-      padding: const EdgeInsets.only(
-          bottom: AppTheme.spaceSM),
+      padding: const EdgeInsets.only(bottom: AppTheme.spaceXS),
       child: Dismissible(
         key: ValueKey('weight-${entry.id}'),
         direction: DismissDirection.endToStart,
         onDismissed: (direction) {
           HitHaptics.lightImpact();
-          DatabaseProvider.instance
-              .deleteBodyWeight(entry.id);
+          DatabaseProvider.instance.deleteBodyWeight(entry.id);
         },
         background: Container(
           alignment: Alignment.centerRight,
-          padding: const EdgeInsets.only(
-              right: AppTheme.spaceLG),
+          padding: const EdgeInsets.only(right: AppTheme.spaceLG),
           decoration: BoxDecoration(
-            color: scheme.errorContainer,
-            borderRadius: BorderRadius.circular(
-                AppTheme.radiusXL),
+            color: pal.coral,
+            borderRadius: BorderRadius.circular(AppTheme.radiusXL),
           ),
-          child: Icon(Icons.delete_outline,
-              color: scheme.onErrorContainer),
+          child: const Icon(Icons.delete_outline_rounded, color: Colors.white),
         ),
         child: GlassCard(
           padding: const EdgeInsets.symmetric(
             horizontal: AppTheme.spaceMD,
-            vertical: AppTheme.spaceMD,
+            vertical: 14,
           ),
           child: Row(
             children: [
               Expanded(
                 child: Column(
-                  crossAxisAlignment:
-                      CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      DateFormat('EEE, MMM d')
-                          .format(entry.date)
-                          .toUpperCase(),
-                      style: theme
-                          .textTheme.labelLarge
-                          ?.copyWith(
-                        letterSpacing: 1,
+                      DateFormat('EEE, MMM d').format(entry.date),
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: pal.text,
                       ),
                     ),
                     Text(
-                      DateFormat('HH:mm')
-                          .format(entry.date),
-                      style: theme.textTheme.bodySmall
-                          ?.copyWith(
-                        color: scheme
-                            .onSurfaceVariant,
+                      DateFormat('HH:mm').format(entry.date),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: pal.textMuted,
                       ),
                     ),
                   ],
@@ -1153,42 +1011,31 @@ class _BodyScreenState extends State<BodyWeightScreen> {
               ),
               if (delta != null)
                 Container(
-                  margin: const EdgeInsets.only(
-                      right: AppTheme.spaceMD),
-                  padding:
-                      const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 3),
+                  margin: const EdgeInsets.only(right: AppTheme.spaceMD),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
-                    color:
-                        pillColor.withValues(alpha: 0.14),
-                    borderRadius:
-                        BorderRadius.circular(20),
-                    border: Border.all(
-                        color: pillColor
-                            .withValues(alpha: 0.35)),
+                    color: pillColor.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(999),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
                         isUp
-                            ? Icons
-                                .arrow_upward_rounded
-                            : Icons
-                                .arrow_downward_rounded,
+                            ? Icons.arrow_upward_rounded
+                            : Icons.arrow_downward_rounded,
                         size: 12,
                         color: pillColor,
                       ),
                       const SizedBox(width: 3),
                       Text(
                         '${delta >= 0 ? '+' : ''}${delta.toStringAsFixed(1)}',
-                        style: theme
-                            .textTheme.labelSmall
-                            ?.copyWith(
+                        style: theme.textTheme.labelSmall?.copyWith(
                           color: pillColor,
-                          fontWeight:
-                              FontWeight.w800,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
                     ],
@@ -1196,13 +1043,10 @@ class _BodyScreenState extends State<BodyWeightScreen> {
                 ),
               Text(
                 '${_fmt.format(entry.weightKg)} kg',
-                style:
-                    theme.textTheme.titleMedium
-                        ?.copyWith(
+                style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w800,
-                  fontFeatures: const [
-                    FontFeature.tabularFigures()
-                  ],
+                  color: pal.text,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
             ],
@@ -1212,78 +1056,86 @@ class _BodyScreenState extends State<BodyWeightScreen> {
     );
   }
 
-  Widget _buildWeightEmptyState(ThemeData theme) {
-    return Column(
-      children: [
-        const SizedBox(height: AppTheme.spaceXL),
-        Text.rich(
-          TextSpan(
-            children: [
-              const TextSpan(text: 'Day one'),
-              TextSpan(
-                text: '.',
-                style:
-                    TextStyle(color: AppTheme.lime),
+  Widget _buildWeightEmptyState(ThemeData theme, HitPalette pal) {
+    return GlassCard(
+      child: Row(
+        children: [
+          Icon(Icons.scale_rounded, color: pal.textMuted, size: 22),
+          const SizedBox(width: AppTheme.spaceMD),
+          Expanded(
+            child: Text(
+              "Enter today's weight above and tap Log. The trend line starts after your second weigh-in.",
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: pal.textMuted,
+                height: 1.4,
               ),
-            ],
+            ),
           ),
-          style:
-              theme.textTheme.headlineMedium?.copyWith(
-            fontWeight: FontWeight.w700,
-            letterSpacing: -1,
-          ),
-        ),
-        const SizedBox(height: AppTheme.spaceSM),
-        Text(
-          'Type today\'s weight above and hit Log.\n'
-          'The trend line starts with your second entry.',
-          textAlign: TextAlign.center,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color:
-                theme.colorScheme.onSurfaceVariant,
-            height: 1.5,
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
   Widget _buildDietView() {
     final theme = Theme.of(context);
+    final pal = AppTheme.paletteOf(context);
 
     return StreamBuilder<List<FoodEntryRow>>(
       stream: _foodStream,
       builder: (context, snapshot) {
         final entries = snapshot.data ?? [];
 
-        final consumed =
-            entries.fold(0.0, (a, e) => a + e.calories);
-        final protein =
-            entries.fold(0.0, (a, e) => a + e.proteinG);
-        final carbs =
-            entries.fold(0.0, (a, e) => a + e.carbsG);
-        final fat =
-            entries.fold(0.0, (a, e) => a + e.fatG);
+        final consumed = entries.fold(0.0, (a, e) => a + e.calories);
+        final protein = entries.fold(0.0, (a, e) => a + e.proteinG);
+        final carbs = entries.fold(0.0, (a, e) => a + e.carbsG);
+        final fat = entries.fold(0.0, (a, e) => a + e.fatG);
 
         return ListView(
           padding: const EdgeInsets.fromLTRB(
-              AppTheme.spaceLG,
-              AppTheme.spaceLG,
-              AppTheme.spaceLG,
-              96),
+            AppTheme.spaceLG,
+            AppTheme.spaceMD,
+            AppTheme.spaceLG,
+            112,
+          ),
           children: [
-            _buildCalorieCard(
-                theme, consumed, entries.length),
+            _buildCalorieCard(theme, pal, consumed, entries.length),
             const SizedBox(height: AppTheme.spaceMD),
-            _buildMacroCard(
-                theme, protein, carbs, fat),
+            _buildMacroCard(theme, pal, protein, carbs, fat),
             const SizedBox(height: AppTheme.spaceMD),
             _buildQuickActions(theme),
+            const SizedBox(height: AppTheme.spaceMD),
+            const DietPlannerSection(),
+            const SectionHeader('BODY WEIGHT'),
+            StreamBuilder<List<BodyWeightRow>>(
+              stream: _weightsStream,
+              builder: (context, wSnap) {
+                final newest = wSnap.data ?? [];
+                final wEntries = newest.reversed.toList();
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _buildQuickAddBar(theme),
+                    const SizedBox(height: AppTheme.spaceMD),
+                    if (wEntries.isEmpty)
+                      _buildWeightEmptyState(theme, pal)
+                    else ...[
+                      _buildWeightHero(theme, pal, wEntries),
+                      const SizedBox(height: AppTheme.spaceMD),
+                      wEntries.length >= 2
+                          ? _buildChartCard(theme, pal, wEntries)
+                          : _buildChartHint(theme, pal),
+                      const SizedBox(height: AppTheme.spaceSM),
+                      ..._buildHistoryList(theme, pal, wEntries),
+                    ],
+                  ],
+                );
+              },
+            ),
             if (entries.isEmpty)
-              _buildDietEmptyState(theme)
+              _buildDietEmptyState(theme, pal)
             else ...[
-              const SectionHeader('TODAY\'S LOG'),
-              ..._buildFoodEntryList(theme, entries),
+              const SectionHeader("TODAY'S LOG"),
+              ..._buildFoodEntryList(theme, pal, entries),
             ],
           ],
         );
@@ -1292,11 +1144,13 @@ class _BodyScreenState extends State<BodyWeightScreen> {
   }
 
   Widget _buildCalorieCard(
-      ThemeData theme, double consumed, int entryCount) {
-    final progress =
-        (consumed / _goals.calories).clamp(0.0, 1.0);
-    final remaining =
-        _goals.calories - consumed.round();
+    ThemeData theme,
+    HitPalette pal,
+    double consumed,
+    int entryCount,
+  ) {
+    final progress = (consumed / _goals.calories).clamp(0.0, 1.0);
+    final remaining = _goals.calories - consumed.round();
     final over = remaining < 0;
 
     return GlassCard(
@@ -1308,54 +1162,42 @@ class _BodyScreenState extends State<BodyWeightScreen> {
             children: [
               Text(
                 'TODAY',
-                style:
-                    theme.textTheme.labelSmall?.copyWith(
-                  letterSpacing: 2.5,
-                  color: theme.colorScheme
-                      .onSurfaceVariant,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  letterSpacing: 1.4,
+                  fontWeight: FontWeight.w700,
+                  color: pal.textMuted,
                 ),
               ),
               const Spacer(),
               IconButton(
-                icon: Icon(Icons.tune,
-                    size: 18,
-                    color: theme
-                        .colorScheme.onSurfaceVariant),
+                icon: Icon(Icons.tune_rounded, size: 18, color: pal.textMuted),
                 onPressed: _showGoalsDialog,
                 tooltip: 'Edit goals',
-                visualDensity:
-                    VisualDensity.compact,
+                visualDensity: VisualDensity.compact,
               ),
             ],
           ),
-          const SizedBox(height: AppTheme.spaceSM),
+          const SizedBox(height: AppTheme.spaceXS),
           GlowRing(
             progress: progress,
-            size: 170,
-            strokeWidth: 12,
+            size: 164,
+            strokeWidth: 11,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  _fmtInt.format(
-                      over ? -remaining : remaining),
-                  style: theme.textTheme.displaySmall
-                      ?.copyWith(
-                    fontWeight: FontWeight.w700,
+                  _fmtInt.format(over ? -remaining : remaining),
+                  style: theme.textTheme.displaySmall?.copyWith(
+                    fontWeight: FontWeight.w800,
                     letterSpacing: -1.5,
-                    fontFeatures: const [
-                      FontFeature.tabularFigures()
-                    ],
+                    color: pal.text,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
                 Text(
-                  over
-                      ? 'kcal over'
-                      : 'kcal left',
-                  style: theme.textTheme.bodySmall
-                      ?.copyWith(
-                    color: theme.colorScheme
-                        .onSurfaceVariant,
+                  over ? 'kcal over' : 'kcal left',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: pal.textMuted,
                   ),
                 ),
               ],
@@ -1367,8 +1209,7 @@ class _BodyScreenState extends State<BodyWeightScreen> {
             '${_fmtInt.format(_goals.calories)} kcal · '
             '$entryCount ${entryCount == 1 ? 'entry' : 'entries'}',
             style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme
-                  .onSurfaceVariant,
+              color: pal.textMuted,
             ),
           ),
         ],
@@ -1376,39 +1217,41 @@ class _BodyScreenState extends State<BodyWeightScreen> {
     );
   }
 
-  Widget _buildMacroCard(ThemeData theme,
-      double protein, double carbs, double fat) {
+  Widget _buildMacroCard(
+    ThemeData theme,
+    HitPalette pal,
+    double protein,
+    double carbs,
+    double fat,
+  ) {
     return GlassCard(
       child: Column(
         children: [
           _macroRow(
             theme,
+            pal,
             label: 'Protein',
             color: _proteinColor,
             value: protein,
             goal: _goals.protein,
           ),
-          const SizedBox(height: 16),
-          Divider(
-              height: 1,
-              color: AppTheme.hairline(
-                  theme.brightness)),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
+          Divider(height: 1, color: pal.hairline),
+          const SizedBox(height: 14),
           _macroRow(
             theme,
+            pal,
             label: 'Carbs',
             color: _carbColor,
             value: carbs,
             goal: _goals.carbs,
           ),
-          const SizedBox(height: 16),
-          Divider(
-              height: 1,
-              color: AppTheme.hairline(
-                  theme.brightness)),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
+          Divider(height: 1, color: pal.hairline),
+          const SizedBox(height: 14),
           _macroRow(
             theme,
+            pal,
             label: 'Fat',
             color: _fatColor,
             value: fat,
@@ -1420,59 +1263,49 @@ class _BodyScreenState extends State<BodyWeightScreen> {
   }
 
   Widget _macroRow(
-    ThemeData theme, {
+    ThemeData theme,
+    HitPalette pal, {
     required String label,
     required Color color,
     required double value,
     required int goal,
   }) {
-    final progress = goal > 0
-        ? (value / goal).clamp(0.0, 1.0)
-        : 0.0;
+    final progress = goal > 0 ? (value / goal).clamp(0.0, 1.0) : 0.0;
 
     return Column(
       children: [
         Row(
           children: [
             Container(
-              width: 3,
-              height: 14,
-              decoration: BoxDecoration(
-                color: color,
-                borderRadius:
-                    BorderRadius.circular(2),
-              ),
+              width: 7,
+              height: 7,
+              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 8),
             Expanded(
               child: Text(
                 label,
-                style:
-                    theme.textTheme.titleSmall
-                        ?.copyWith(
+                style: theme.textTheme.titleSmall?.copyWith(
                   fontWeight: FontWeight.w600,
+                  color: pal.text,
                 ),
               ),
             ),
             Text(
               '${_trim(value)} / $goal g',
-              style: theme.textTheme.bodySmall
-                  ?.copyWith(
+              style: theme.textTheme.bodySmall?.copyWith(
                 fontWeight: FontWeight.w700,
-                fontFeatures: const [
-                  FontFeature.tabularFigures()
-                ],
+                color: pal.text,
+                fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
           ],
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 7),
         GradientBar(
           progress: progress,
-          height: 6,
-          gradient: LinearGradient(
-            colors: [color.withValues(alpha: 0.5), color],
-          ),
+          height: 5,
+          colors: [color.withValues(alpha: 0.6), color],
         ),
       ],
     );
@@ -1484,11 +1317,10 @@ class _BodyScreenState extends State<BodyWeightScreen> {
         Expanded(
           child: FilledButton.icon(
             onPressed: _showFoodPicker,
-            icon: const Icon(Icons.restaurant_menu_rounded,
-                size: 20),
-            label: const Text('ADD FOOD'),
+            icon: const Icon(Icons.restaurant_menu_rounded, size: 19),
+            label: const Text('Add food'),
             style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(54),
+              minimumSize: const Size.fromHeight(50),
             ),
           ),
         ),
@@ -1496,10 +1328,10 @@ class _BodyScreenState extends State<BodyWeightScreen> {
         Expanded(
           child: OutlinedButton.icon(
             onPressed: _showQuickCaloriesDialog,
-            icon: const Icon(Icons.bolt, size: 20),
-            label: const Text('QUICK KCAL'),
+            icon: const Icon(Icons.bolt_rounded, size: 19),
+            label: const Text('Quick kcal'),
             style: OutlinedButton.styleFrom(
-              minimumSize: const Size.fromHeight(54),
+              minimumSize: const Size.fromHeight(50),
             ),
           ),
         ),
@@ -1508,99 +1340,79 @@ class _BodyScreenState extends State<BodyWeightScreen> {
   }
 
   List<Widget> _buildFoodEntryList(
-      ThemeData theme, List<FoodEntryRow> entries) {
+    ThemeData theme,
+    HitPalette pal,
+    List<FoodEntryRow> entries,
+  ) {
     return [
       for (final e in entries)
         Padding(
-          padding:
-              const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.only(bottom: AppTheme.spaceXS),
           child: Dismissible(
             key: ValueKey('food-${e.id}'),
             direction: DismissDirection.endToStart,
             onDismissed: (direction) {
               HitHaptics.lightImpact();
-              DatabaseProvider.instance
-                  .deleteFoodEntry(e.id);
+              DatabaseProvider.instance.deleteFoodEntry(e.id);
             },
             background: Container(
               alignment: Alignment.centerRight,
-              padding: const EdgeInsets.only(
-                  right: AppTheme.spaceLG),
+              padding: const EdgeInsets.only(right: AppTheme.spaceLG),
               decoration: BoxDecoration(
-                color:
-                    theme.colorScheme.errorContainer,
-                borderRadius: BorderRadius.circular(
-                    AppTheme.radiusXL),
+                color: pal.coral,
+                borderRadius: BorderRadius.circular(AppTheme.radiusXL),
               ),
-              child: Icon(Icons.delete_outline,
-                  color: theme.colorScheme
-                      .onErrorContainer),
+              child: const Icon(
+                Icons.delete_outline_rounded,
+                color: Colors.white,
+              ),
             ),
             child: GlassCard(
-              padding:
-                  const EdgeInsets.symmetric(
+              padding: const EdgeInsets.symmetric(
                 horizontal: AppTheme.spaceMD,
-                vertical: AppTheme.spaceMD,
+                vertical: 14,
               ),
               child: Row(
                 children: [
                   Expanded(
                     child: Column(
-                      crossAxisAlignment:
-                          CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           e.name,
-                          style: theme
-                              .textTheme.titleSmall
-                              ?.copyWith(
-                            fontWeight:
-                                FontWeight.w700,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: pal.text,
                           ),
                         ),
-                        const SizedBox(height: 3),
+                        const SizedBox(height: 2),
                         Text(
                           '${e.servingLabel.isEmpty ? '' : '${e.servingLabel} · '}${DateFormat('HH:mm').format(e.date)}\n'
-                          'Protein ${_trim(e.proteinG)}g · Carbs ${_trim(e.carbsG)}g · Fat ${_trim(e.fatG)}g',
-                          style: theme
-                              .textTheme.bodySmall
-                              ?.copyWith(
-                            color: theme.colorScheme
-                                .onSurfaceVariant,
+                          'P ${_trim(e.proteinG)}g · C ${_trim(e.carbsG)}g · F ${_trim(e.fatG)}g',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: pal.textMuted,
                             height: 1.4,
                           ),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(
-                      width: AppTheme.spaceMD),
+                  const SizedBox(width: AppTheme.spaceMD),
                   Column(
-                    crossAxisAlignment:
-                        CrossAxisAlignment.end,
+                    crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Text(
                         '${e.calories.round()}',
-                        style: theme.textTheme
-                            .headlineSmall
-                            ?.copyWith(
-                          fontWeight:
-                              FontWeight.w800,
-                          color: AppTheme.lime,
-                          fontFeatures: const [
-                            FontFeature
-                                .tabularFigures()
-                          ],
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          color: pal.accentText,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
                       Text(
                         'kcal',
-                        style: theme.textTheme
-                            .labelSmall
-                            ?.copyWith(
-                          color: theme
-                              .colorScheme
-                              .onSurfaceVariant,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: pal.textMuted,
                         ),
                       ),
                     ],
@@ -1613,43 +1425,25 @@ class _BodyScreenState extends State<BodyWeightScreen> {
     ];
   }
 
-  Widget _buildDietEmptyState(ThemeData theme) {
+  Widget _buildDietEmptyState(ThemeData theme, HitPalette pal) {
     return Padding(
-      padding: const EdgeInsets.symmetric(
-          vertical: AppTheme.spaceXL),
-      child: Column(
-        children: [
-          Text.rich(
-            TextSpan(
-              children: [
-                const TextSpan(
-                    text: 'Nothing logged'),
-                TextSpan(
-                  text: '.',
-                  style: TextStyle(
-                      color: AppTheme.lime),
+      padding: const EdgeInsets.only(top: AppTheme.spaceLG),
+      child: GlassCard(
+        child: Row(
+          children: [
+            Icon(Icons.restaurant_rounded, color: pal.textMuted, size: 22),
+            const SizedBox(width: AppTheme.spaceMD),
+            Expanded(
+              child: Text(
+                'No meals logged today. Search the catalog or quick-add calories above.',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: pal.textMuted,
+                  height: 1.4,
                 ),
-              ],
+              ),
             ),
-            style: theme.textTheme.headlineSmall
-                ?.copyWith(
-              fontWeight: FontWeight.w700,
-              letterSpacing: -0.8,
-            ),
-          ),
-          const SizedBox(height: AppTheme.spaceSM),
-          Text(
-            'Search the food catalog or quick-add calories.\n'
-            'Every entry updates your ring instantly.',
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodyMedium
-                ?.copyWith(
-              color: theme.colorScheme
-                  .onSurfaceVariant,
-              height: 1.5,
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

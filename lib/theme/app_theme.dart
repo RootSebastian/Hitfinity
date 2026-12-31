@@ -5,6 +5,102 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../services/hit_settings.dart';
 
+@immutable
+class HitPalette extends ThemeExtension<HitPalette> {
+  const HitPalette({
+    required this.bg,
+    required this.bgDeep,
+    required this.surface,
+    required this.surfaceAlt,
+    required this.track,
+    required this.text,
+    required this.textMuted,
+    required this.hairline,
+    required this.accent,
+    required this.accentText,
+    required this.onAccent,
+    required this.mint,
+    required this.sky,
+    required this.coral,
+    required this.sun,
+  });
+
+  final Color bg;
+  final Color bgDeep;
+  final Color surface;
+  final Color surfaceAlt;
+  final Color track;
+  final Color text;
+  final Color textMuted;
+  final Color hairline;
+  final Color accent;
+  final Color accentText;
+  final Color onAccent;
+  final Color mint;
+  final Color sky;
+  final Color coral;
+  final Color sun;
+
+  @override
+  HitPalette copyWith({
+    Color? bg,
+    Color? bgDeep,
+    Color? surface,
+    Color? surfaceAlt,
+    Color? track,
+    Color? text,
+    Color? textMuted,
+    Color? hairline,
+    Color? accent,
+    Color? accentText,
+    Color? onAccent,
+    Color? mint,
+    Color? sky,
+    Color? coral,
+    Color? sun,
+  }) {
+    return HitPalette(
+      bg: bg ?? this.bg,
+      bgDeep: bgDeep ?? this.bgDeep,
+      surface: surface ?? this.surface,
+      surfaceAlt: surfaceAlt ?? this.surfaceAlt,
+      track: track ?? this.track,
+      text: text ?? this.text,
+      textMuted: textMuted ?? this.textMuted,
+      hairline: hairline ?? this.hairline,
+      accent: accent ?? this.accent,
+      accentText: accentText ?? this.accentText,
+      onAccent: onAccent ?? this.onAccent,
+      mint: mint ?? this.mint,
+      sky: sky ?? this.sky,
+      coral: coral ?? this.coral,
+      sun: sun ?? this.sun,
+    );
+  }
+
+  @override
+  HitPalette lerp(ThemeExtension<HitPalette>? other, double t) {
+    if (other is! HitPalette) return this;
+    return HitPalette(
+      bg: Color.lerp(bg, other.bg, t)!,
+      bgDeep: Color.lerp(bgDeep, other.bgDeep, t)!,
+      surface: Color.lerp(surface, other.surface, t)!,
+      surfaceAlt: Color.lerp(surfaceAlt, other.surfaceAlt, t)!,
+      track: Color.lerp(track, other.track, t)!,
+      text: Color.lerp(text, other.text, t)!,
+      textMuted: Color.lerp(textMuted, other.textMuted, t)!,
+      hairline: Color.lerp(hairline, other.hairline, t)!,
+      accent: Color.lerp(accent, other.accent, t)!,
+      accentText: Color.lerp(accentText, other.accentText, t)!,
+      onAccent: Color.lerp(onAccent, other.onAccent, t)!,
+      mint: Color.lerp(mint, other.mint, t)!,
+      sky: Color.lerp(sky, other.sky, t)!,
+      coral: Color.lerp(coral, other.coral, t)!,
+      sun: Color.lerp(sun, other.sun, t)!,
+    );
+  }
+}
+
 class AppTheme {
   AppTheme._();
 
@@ -20,9 +116,11 @@ class AppTheme {
 
   static const Color _limePaper = Color(0xFFF1F4E9);
   static const Color _limePaperHi = Color(0xFFE3E8D8);
+  static const Color _limeTrackLight = Color(0xFFD6DEC9);
   static const Color _limeInkPaper = Color(0xFF171C12);
-  static const Color _limeVariantPaper = Color(0xFF66705F);
-  static const Color _limeTertiaryLight = Color(0xFF3B7BE0);
+  static const Color _limeVariantPaper = Color(0xFF5D6656);
+  static const Color _limeTertiaryLight = Color(0xFF2D6BCE);
+  static const Color _limeMintLight = Color(0xFF0E9F72);
 
   static const Color limeDefault = Color(0xFFA6F511);
 
@@ -40,9 +138,11 @@ class AppTheme {
   static Color _sky = _limeSky;
   static Color _paper = _limePaper;
   static Color _paperHi = _limePaperHi;
+  static Color _trackLight = _limeTrackLight;
   static Color _inkPaper = _limeInkPaper;
   static Color _variantPaper = _limeVariantPaper;
   static Color _tertiaryLight = _limeTertiaryLight;
+  static Color _mintLight = _limeMintLight;
 
   static Color _shift(Color c, double d) {
     if (d == 0) return c;
@@ -68,9 +168,11 @@ class AppTheme {
       _sky = _limeSky;
       _paper = _limePaper;
       _paperHi = _limePaperHi;
+      _trackLight = _limeTrackLight;
       _inkPaper = _limeInkPaper;
       _variantPaper = _limeVariantPaper;
       _tertiaryLight = _limeTertiaryLight;
+      _mintLight = _limeMintLight;
       return;
     }
 
@@ -86,9 +188,11 @@ class AppTheme {
     _sky = _shift(_limeSky, d);
     _paper = _shift(_limePaper, d);
     _paperHi = _shift(_limePaperHi, d);
+    _trackLight = _shift(_limeTrackLight, d);
     _inkPaper = _shift(_limeInkPaper, d);
     _variantPaper = _shift(_limeVariantPaper, d);
     _tertiaryLight = _shift(_limeTertiaryLight, d);
+    _mintLight = _shift(_limeMintLight, d);
   }
 
   static Color get canvas {
@@ -128,6 +232,16 @@ class AppTheme {
       ThemeData.estimateBrightnessForColor(c) == Brightness.dark
           ? const Color(0xFFF4FFE9)
           : inkDark;
+
+  static Color _readableAccentLight(Color c) {
+    final lum = c.computeLuminance();
+    if (lum <= 0.34) return c;
+    final hsv = HSVColor.fromColor(c);
+    return hsv
+        .withValue((hsv.value * 0.56).clamp(0.28, 0.58))
+        .withSaturation(math.max(hsv.saturation, 0.72).clamp(0.0, 1.0))
+        .toColor();
+  }
 
   static Color get mint {
     _sync();
@@ -174,15 +288,41 @@ class AppTheme {
     return _variantPaper;
   }
 
-  static const Color protein = Color(0xFF7DB2FF);
-  static const Color carbs = Color(0xFF6EE7A0);
+  static const Color protein = Color(0xFF5B9CF6);
+  static const Color carbs = Color(0xFF34D399);
   static const Color fat = sun;
 
-  static const Color hairlineDark = Color(0x16FFFFFF);
+  static const Color hairlineDark = Color(0x18FFFFFF);
   static const Color hairlineLight = Color(0x1A171C12);
 
   static Color hairline(Brightness b) =>
       b == Brightness.dark ? hairlineDark : hairlineLight;
+
+  static HitPalette paletteOf(BuildContext context) {
+    final ext = Theme.of(context).extension<HitPalette>();
+    if (ext != null) return ext;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    _sync();
+    return dark ? _darkPalette(amoled: false) : _lightPalette();
+  }
+
+  static Color bgOf(BuildContext context) => paletteOf(context).bg;
+  static Color bgDeepOf(BuildContext context) => paletteOf(context).bgDeep;
+  static Color surfaceOf(BuildContext context) => paletteOf(context).surface;
+  static Color surfaceAltOf(BuildContext context) =>
+      paletteOf(context).surfaceAlt;
+  static Color trackOf(BuildContext context) => paletteOf(context).track;
+  static Color textOf(BuildContext context) => paletteOf(context).text;
+  static Color mutedOf(BuildContext context) => paletteOf(context).textMuted;
+  static Color hairlineOf(BuildContext context) => paletteOf(context).hairline;
+  static Color accentOf(BuildContext context) => paletteOf(context).accent;
+  static Color accentTextOf(BuildContext context) =>
+      paletteOf(context).accentText;
+  static Color onAccentOf(BuildContext context) => paletteOf(context).onAccent;
+  static Color mintOf(BuildContext context) => paletteOf(context).mint;
+  static Color skyOf(BuildContext context) => paletteOf(context).sky;
+  static Color coralOf(BuildContext context) => paletteOf(context).coral;
+  static Color sunOf(BuildContext context) => paletteOf(context).sun;
 
   static const LinearGradient _limeMintDefault = LinearGradient(
     begin: Alignment.topLeft,
@@ -224,24 +364,69 @@ class AppTheme {
   static const double radiusSM = 10;
   static const double radiusMD = 14;
   static const double radiusLG = 18;
-  static const double radiusXL = 24;
+  static const double radiusXL = 22;
   static const double radius2XL = 28;
 
+  static HitPalette _darkPalette({required bool amoled}) {
+    final primary = HitSettings.I.accentColor ?? limeDefault;
+    return HitPalette(
+      bg: amoled ? _canvasDeep : _canvas,
+      bgDeep: _canvasDeep,
+      surface: amoled ? const Color(0xFF0E120B) : _surface,
+      surfaceAlt: amoled ? const Color(0xFF151B11) : _surfaceAlt,
+      track: _track,
+      text: _text,
+      textMuted: _textMuted,
+      hairline: hairlineDark,
+      accent: primary,
+      accentText: primary,
+      onAccent: onColor(primary),
+      mint: _mint,
+      sky: _sky,
+      coral: coral,
+      sun: sun,
+    );
+  }
+
+  static HitPalette _lightPalette() {
+    final primary = HitSettings.I.accentColor ?? limeDefault;
+    return HitPalette(
+      bg: _paper,
+      bgDeep: _paperHi,
+      surface: const Color(0xFFFAFBF7),
+      surfaceAlt: _paperHi,
+      track: _trackLight,
+      text: _inkPaper,
+      textMuted: _variantPaper,
+      hairline: hairlineLight,
+      accent: primary,
+      accentText: _readableAccentLight(primary),
+      onAccent: onColor(primary),
+      mint: _mintLight,
+      sky: _tertiaryLight,
+      coral: const Color(0xFFC93B20),
+      sun: const Color(0xFFC47A14),
+    );
+  }
+
+  @visibleForTesting
+  static bool skipGoogleFonts = false;
+
   static ThemeData dark({bool amoled = false}) {
-    GoogleFonts.config.allowRuntimeFetching = true;
     _sync();
 
     final custom = HitSettings.I.accentColor;
     final primary = custom ?? limeDefault;
+    final pal = _darkPalette(amoled: amoled);
 
     final scheme = ColorScheme.fromSeed(
       seedColor: primary,
       brightness: Brightness.dark,
     ).copyWith(
       primary: primary,
-      onPrimary: onColor(primary),
+      onPrimary: pal.onAccent,
       primaryContainer: custom == null
-          ? const Color(0xFF2E3D14)
+          ? const Color(0xFF273512)
           : Color.lerp(custom, _canvas, 0.7)!,
       onPrimaryContainer: custom == null
           ? const Color(0xFFCDFF66)
@@ -250,7 +435,7 @@ class AppTheme {
       onSecondary: inkDark,
       tertiary: _sky,
       onTertiary: inkDark,
-      surface: _canvas,
+      surface: pal.bg,
       onSurface: _text,
       surfaceContainerHighest: _track,
       onSurfaceVariant: _textMuted,
@@ -261,223 +446,280 @@ class AppTheme {
       onErrorContainer: coral,
     );
 
-    final textTheme = GoogleFonts.spaceGroteskTextTheme(
-      ThemeData(brightness: Brightness.dark).textTheme.apply(
-            bodyColor: _text,
-            displayColor: _text,
-          ),
-    );
+    final baseDarkText = ThemeData(brightness: Brightness.dark).textTheme.apply(
+          bodyColor: _text,
+          displayColor: _text,
+        );
+    final textTheme = _athleticTextTheme(baseDarkText);
 
-    return ThemeData(
-      useMaterial3: true,
+    return _buildTheme(
       brightness: Brightness.dark,
-      colorScheme: scheme,
-      scaffoldBackgroundColor: amoled ? _canvasDeep : _canvas,
+      scheme: scheme,
+      pal: pal,
       textTheme: textTheme,
-      splashFactory: InkRipple.splashFactory,
-      appBarTheme: AppBarTheme(
-        backgroundColor: _canvas,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        centerTitle: false,
-        foregroundColor: _text,
-        iconTheme: IconThemeData(color: _text),
-        actionsIconTheme: IconThemeData(color: _text),
-        titleTextStyle: TextStyle(
-          fontSize: 18,
-          fontWeight: FontWeight.w700,
-          color: _text,
-        ),
-      ),
-      cardTheme: CardThemeData(
-        color: _surface,
-        elevation: 0,
-        margin: EdgeInsets.zero,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(radiusXL),
-          side: const BorderSide(color: hairlineDark),
-        ),
-      ),
-      filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          backgroundColor: primary,
-          foregroundColor: onColor(primary),
-          disabledBackgroundColor: _track,
-          disabledForegroundColor: _textMuted,
-          minimumSize: const Size(52, 52),
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(radiusMD),
-          ),
-          textStyle: const TextStyle(
-            fontWeight: FontWeight.w800,
-            fontSize: 14,
-            letterSpacing: 0.8,
-          ),
-        ),
-      ),
-      outlinedButtonTheme: OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(
-          foregroundColor: _text,
-          side: BorderSide(color: primary.withValues(alpha: 0.35), width: 1.2),
-          minimumSize: const Size(52, 52),
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(radiusMD),
-          ),
-          textStyle: const TextStyle(
-            fontWeight: FontWeight.w800,
-            fontSize: 14,
-            letterSpacing: 0.8,
-          ),
-        ),
-      ),
-      textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(
-          foregroundColor: primary,
-          textStyle: const TextStyle(fontWeight: FontWeight.w700),
-        ),
-      ),
-      chipTheme: ChipThemeData(
-        backgroundColor: _surfaceAlt,
-        selectedColor: primary,
-        checkmarkColor: onColor(primary),
-        labelStyle: TextStyle(
-          color: _textMuted,
-          fontWeight: FontWeight.w600,
-        ),
-        secondaryLabelStyle: const TextStyle(
-          color: inkDark,
-          fontWeight: FontWeight.w700,
-        ),
-        side: const BorderSide(color: hairlineDark),
-        shape: const StadiumBorder(),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      ),
-      inputDecorationTheme: InputDecorationTheme(
-        filled: true,
-        fillColor: _surface,
-        hintStyle: TextStyle(color: _textMuted),
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(radiusMD),
-          borderSide: const BorderSide(color: hairlineDark),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(radiusMD),
-          borderSide: const BorderSide(color: hairlineDark),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(radiusMD),
-          borderSide: BorderSide(color: primary.withValues(alpha: 0.7), width: 1.6),
-        ),
-        errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(radiusMD),
-          borderSide: BorderSide(color: coral.withValues(alpha: 0.6)),
-        ),
-        focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(radiusMD),
-          borderSide: BorderSide(color: coral, width: 1.6),
-        ),
-      ),
-      dialogTheme: DialogThemeData(
-        backgroundColor: _surfaceAlt,
-        surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(radiusXL),
-        ),
-        titleTextStyle: TextStyle(
-          fontSize: 18,
-          fontWeight: FontWeight.w700,
-          color: _text,
-        ),
-      ),
-      bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: _surfaceAlt,
-        modalBackgroundColor: _surfaceAlt,
-        surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius:
-              BorderRadius.vertical(top: Radius.circular(radius2XL)),
-        ),
-      ),
-      progressIndicatorTheme: ProgressIndicatorThemeData(
-        color: primary,
-        linearTrackColor: _track,
-        circularTrackColor: _track,
-      ),
-      dividerTheme: const DividerThemeData(
-        color: hairlineDark,
-        thickness: 1,
-        space: 1,
-      ),
-      listTileTheme: ListTileThemeData(
-        iconColor: _textMuted,
-        textColor: _text,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(radiusMD)),
-        ),
-      ),
-      snackBarTheme: SnackBarThemeData(
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: _surfaceAlt,
-        contentTextStyle: TextStyle(color: _text, fontSize: 14),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(radiusMD),
-        ),
-        elevation: 4,
-      ),
-      popupMenuTheme: PopupMenuThemeData(
-        color: _surfaceAlt,
-        surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(radiusMD),
-        ),
-        textStyle: TextStyle(color: _textMuted, fontSize: 14),
-      ),
     );
   }
 
   static ThemeData light() {
-    GoogleFonts.config.allowRuntimeFetching = true;
     _sync();
 
     final custom = HitSettings.I.accentColor;
     final primary = custom ?? limeDefault;
+    final pal = _lightPalette();
 
     final scheme = ColorScheme.fromSeed(
       seedColor: primary,
       brightness: Brightness.light,
     ).copyWith(
       primary: primary,
-      onPrimary: onColor(primary),
-      secondary: _mint,
-      onSecondary: inkDark,
+      onPrimary: pal.onAccent,
+      primaryContainer: Color.lerp(primary, Colors.white, 0.78)!,
+      onPrimaryContainer: _inkPaper,
+      secondary: _mintLight,
+      onSecondary: Colors.white,
       tertiary: _tertiaryLight,
-      surface: _paper,
+      onTertiary: Colors.white,
+      surface: pal.bg,
       onSurface: _inkPaper,
       surfaceContainerHighest: _paperHi,
       onSurfaceVariant: _variantPaper,
       outlineVariant: hairlineLight,
-      error: coral,
+      error: pal.coral,
       onError: Colors.white,
+      errorContainer: const Color(0x22C93B20),
+      onErrorContainer: pal.coral,
     );
 
-    final textTheme = GoogleFonts.spaceGroteskTextTheme(
-      ThemeData(brightness: Brightness.light).textTheme.apply(
-            bodyColor: _inkPaper,
-            displayColor: _inkPaper,
-          ),
-    );
+    final baseLightText =
+        ThemeData(brightness: Brightness.light).textTheme.apply(
+              bodyColor: _inkPaper,
+              displayColor: _inkPaper,
+            );
+    final textTheme = _athleticTextTheme(baseLightText);
 
+    return _buildTheme(
+      brightness: Brightness.light,
+      scheme: scheme,
+      pal: pal,
+      textTheme: textTheme,
+    );
+  }
+
+  static TextTheme _athleticTextTheme(TextTheme base) {
+    if (skipGoogleFonts) return base;
+    final body = GoogleFonts.barlowTextTheme(base);
+    final display = GoogleFonts.barlowCondensedTextTheme(base);
+    return body.copyWith(
+      displayLarge: display.displayLarge?.copyWith(fontWeight: FontWeight.w800),
+      displayMedium: display.displayMedium?.copyWith(fontWeight: FontWeight.w800),
+      displaySmall: display.displaySmall?.copyWith(fontWeight: FontWeight.w800),
+      headlineLarge: display.headlineLarge?.copyWith(fontWeight: FontWeight.w800),
+      headlineMedium: display.headlineMedium?.copyWith(fontWeight: FontWeight.w700),
+      headlineSmall: display.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+    );
+  }
+
+  static ThemeData _buildTheme({
+    required Brightness brightness,
+    required ColorScheme scheme,
+    required HitPalette pal,
+    required TextTheme textTheme,
+  }) {
+    final isDark = brightness == Brightness.dark;
     return ThemeData(
       useMaterial3: true,
-      brightness: Brightness.light,
+      brightness: brightness,
       colorScheme: scheme,
-      scaffoldBackgroundColor: _paper,
+      scaffoldBackgroundColor: pal.bg,
       textTheme: textTheme,
+      splashFactory: InkRipple.splashFactory,
+      extensions: [pal],
+      appBarTheme: AppBarTheme(
+        backgroundColor: pal.bg,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        centerTitle: false,
+        foregroundColor: pal.text,
+        iconTheme: IconThemeData(color: pal.text),
+        actionsIconTheme: IconThemeData(color: pal.text),
+        titleTextStyle: textTheme.titleLarge?.copyWith(
+          fontSize: 18,
+          fontWeight: FontWeight.w700,
+          color: pal.text,
+        ),
+      ),
+      cardTheme: CardThemeData(
+        color: pal.surface,
+        elevation: 0,
+        margin: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(radiusXL),
+          side: BorderSide(color: pal.hairline),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: pal.accent,
+          foregroundColor: pal.onAccent,
+          disabledBackgroundColor: pal.track,
+          disabledForegroundColor: pal.textMuted,
+          minimumSize: const Size(52, 52),
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(radiusMD),
+          ),
+          textStyle: const TextStyle(
+            fontWeight: FontWeight.w700,
+            fontSize: 14,
+            letterSpacing: 0.4,
+          ),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: pal.text,
+          side: BorderSide(color: pal.hairline, width: 1.2),
+          minimumSize: const Size(52, 52),
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(radiusMD),
+          ),
+          textStyle: const TextStyle(
+            fontWeight: FontWeight.w700,
+            fontSize: 14,
+            letterSpacing: 0.3,
+          ),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: pal.accentText,
+          textStyle: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: pal.surfaceAlt,
+        selectedColor: pal.accent,
+        checkmarkColor: pal.onAccent,
+        labelStyle: TextStyle(
+          color: pal.textMuted,
+          fontWeight: FontWeight.w600,
+        ),
+        secondaryLabelStyle: TextStyle(
+          color: pal.onAccent,
+          fontWeight: FontWeight.w700,
+        ),
+        side: BorderSide(color: pal.hairline),
+        shape: const StadiumBorder(),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: pal.surface,
+        hintStyle: TextStyle(color: pal.textMuted),
+        labelStyle: TextStyle(color: pal.textMuted),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(radiusMD),
+          borderSide: BorderSide(color: pal.hairline),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(radiusMD),
+          borderSide: BorderSide(color: pal.hairline),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(radiusMD),
+          borderSide: BorderSide(
+              color: pal.accentText.withValues(alpha: 0.8), width: 1.5),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(radiusMD),
+          borderSide: BorderSide(color: pal.coral.withValues(alpha: 0.7)),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(radiusMD),
+          borderSide: BorderSide(color: pal.coral, width: 1.5),
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: pal.surface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(radiusXL),
+          side: BorderSide(color: pal.hairline),
+        ),
+        titleTextStyle: textTheme.titleLarge?.copyWith(
+          fontSize: 18,
+          fontWeight: FontWeight.w700,
+          color: pal.text,
+        ),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: pal.surface,
+        modalBackgroundColor: pal.surface,
+        surfaceTintColor: Colors.transparent,
+        shape: const RoundedRectangleBorder(
+          borderRadius:
+              BorderRadius.vertical(top: Radius.circular(radius2XL)),
+        ),
+      ),
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: pal.accent,
+        linearTrackColor: pal.track,
+        circularTrackColor: pal.track,
+      ),
+      dividerTheme: DividerThemeData(
+        color: pal.hairline,
+        thickness: 1,
+        space: 1,
+      ),
+      listTileTheme: ListTileThemeData(
+        iconColor: pal.textMuted,
+        textColor: pal.text,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(radiusMD),
+        ),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: isDark ? pal.surfaceAlt : pal.text,
+        contentTextStyle: TextStyle(
+          color: isDark ? pal.text : pal.surface,
+          fontSize: 14,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(radiusMD),
+        ),
+        elevation: isDark ? 2 : 4,
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return pal.onAccent;
+          return pal.textMuted;
+        }),
+        trackColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return pal.accent;
+          return pal.track;
+        }),
+        trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
+      ),
+      sliderTheme: SliderThemeData(
+        activeTrackColor: pal.accent,
+        inactiveTrackColor: pal.track,
+        thumbColor: pal.accent,
+        overlayColor: pal.accent.withValues(alpha: 0.14),
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: pal.surface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(radiusMD),
+          side: BorderSide(color: pal.hairline),
+        ),
+        textStyle: TextStyle(color: pal.textMuted, fontSize: 14),
+      ),
     );
   }
 

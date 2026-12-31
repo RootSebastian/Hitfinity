@@ -1,15 +1,18 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+
 import '../database/app_database.dart';
 import '../database/database_provider.dart';
+import '../services/hit_settings.dart';
+import '../services/step_tracker.dart';
 import '../theme/app_theme.dart';
+import '../theme/aurora_background.dart';
 import '../theme/glass_card.dart';
 import '../widgets/hit_widgets.dart';
 import 'settings_screen.dart';
-import '../services/hit_settings.dart';
 
 class SummaryScreen extends StatefulWidget {
   const SummaryScreen({super.key, this.onOpenTab});
@@ -34,8 +37,12 @@ class _SummaryScreenState extends State<SummaryScreen> {
   List<BodyWeightRow> _weights = [];
   List<FoodEntryRow> _todayFood = [];
   List<FoodEntryRow> _weekFood = [];
+  List<FoodEntryRow> _monthFood = [];
   DietGoals _goals = const DietGoals();
   final _subs = <StreamSubscription<dynamic>>[];
+  StreamSubscription<List<FoodEntryRow>>? _monthFoodSub;
+
+  DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
 
   static DateTime get _todayStart {
     final n = DateTime.now();
@@ -49,71 +56,151 @@ class _SummaryScreenState extends State<SummaryScreen> {
   void initState() {
     super.initState();
 
+    StepTracker.I.ensureStarted();
+    StepTracker.I.addListener(_onTrackerUpdate);
+
     void listen<T>(Stream<T> s, void Function(T) onUpdate) {
       _subs.add(s.listen((d) {
         if (mounted) setState(() => onUpdate(d));
       }));
     }
 
-    listen(DatabaseProvider.instance.watchAllWorkouts(),
-        (d) => _workouts = d);
+    listen(
+      DatabaseProvider.instance.watchAllWorkouts(),
+      (d) => _workouts = d,
+    );
     listen(DatabaseProvider.instance.watchAllWalks(), (d) => _walks = d);
-    listen(DatabaseProvider.instance.watchBodyWeights(),
-        (d) => _weights = d);
     listen(
-        DatabaseProvider.instance
-            .watchFoodEntriesForDay(DateTime.now()),
-        (d) => _todayFood = d);
+      DatabaseProvider.instance.watchBodyWeights(),
+      (d) => _weights = d,
+    );
     listen(
-        DatabaseProvider.instance.watchFoodEntriesBetween(
-            _weekStart,
-            _todayStart.add(const Duration(days: 1))),
-        (d) => _weekFood = d);
-    listen(DatabaseProvider.instance.watchDietGoals(),
-        (d) => _goals = d);
+      DatabaseProvider.instance.watchFoodEntriesForDay(DateTime.now()),
+      (d) => _todayFood = d,
+    );
+    listen(
+      DatabaseProvider.instance.watchFoodEntriesBetween(
+        _weekStart,
+        _todayStart.add(const Duration(days: 1)),
+      ),
+      (d) => _weekFood = d,
+    );
+    listen(DatabaseProvider.instance.watchDietGoals(), (d) => _goals = d);
+
+    _resubscribeMonthFood();
+  }
+
+  void _onTrackerUpdate() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
+    StepTracker.I.removeListener(_onTrackerUpdate);
     for (final s in _subs) {
       s.cancel();
     }
+    _monthFoodSub?.cancel();
     super.dispose();
   }
 
-  List<WorkoutSessionWithSets> get _dayWorkouts => _workouts
-      .where((w) => !w.startTime.isBefore(_todayStart))
+  void _resubscribeMonthFood() {
+    _monthFoodSub?.cancel();
+    final end = _isCurrentMonth
+        ? _todayStart.add(const Duration(days: 1))
+        : _monthEnd;
+    _monthFoodSub = DatabaseProvider.instance
+        .watchFoodEntriesBetween(_month, end)
+        .listen((d) {
+      if (mounted) setState(() => _monthFood = d);
+    });
+  }
+
+  bool get _isCurrentMonth {
+    final n = DateTime.now();
+    return _month.year == n.year && _month.month == n.month;
+  }
+
+  DateTime get _monthEnd => DateTime(_month.year, _month.month + 1);
+  int get _daysInMonth => DateTime(_month.year, _month.month + 1, 0).day;
+  int get _daysElapsed => _isCurrentMonth ? DateTime.now().day : _daysInMonth;
+
+  void _changeMonth(int delta) {
+    final next = DateTime(_month.year, _month.month + delta);
+    final now = DateTime.now();
+    if (delta > 0 && next.isAfter(DateTime(now.year, now.month))) {
+      return;
+    }
+    if (next == _month) return;
+    HitHaptics.selectionClick();
+    setState(() => _month = next);
+    _resubscribeMonthFood();
+  }
+
+  void _goToCurrentMonth() {
+    final n = DateTime.now();
+    final current = DateTime(n.year, n.month);
+    if (current == _month) return;
+    HitHaptics.selectionClick();
+    setState(() => _month = current);
+    _resubscribeMonthFood();
+  }
+
+  List<WorkoutSessionWithSets> get _dayWorkouts =>
+      _workouts.where((w) => !w.startTime.isBefore(_todayStart)).toList();
+
+  List<WorkoutSessionWithSets> get _weekWorkouts =>
+      _workouts.where((w) => !w.startTime.isBefore(_weekStart)).toList();
+
+  List<WorkoutSessionWithSets> get _monthWorkouts => _workouts
+      .where(
+        (w) => !w.startTime.isBefore(_month) && w.startTime.isBefore(_monthEnd),
+      )
       .toList();
 
-  List<WorkoutSessionWithSets> get _weekWorkouts => _workouts
-      .where((w) => !w.startTime.isBefore(_weekStart))
+  List<WorkoutSessionWithSets> get _scopedWorkouts => switch (_view) {
+        0 => _dayWorkouts,
+        1 => _weekWorkouts,
+        _ => _monthWorkouts,
+      };
+
+  List<WalkSessionRow> get _dayWalks =>
+      _walks.where((w) => !w.startTime.isBefore(_todayStart)).toList();
+
+  List<WalkSessionRow> get _weekWalks =>
+      _walks.where((w) => !w.startTime.isBefore(_weekStart)).toList();
+
+  List<WalkSessionRow> get _monthWalks => _walks
+      .where(
+        (w) => !w.startTime.isBefore(_month) && w.startTime.isBefore(_monthEnd),
+      )
       .toList();
 
-  List<WalkSessionRow> get _dayWalks => _walks
-      .where((w) => !w.startTime.isBefore(_todayStart))
-      .toList();
+  List<WalkSessionRow> get _scopedWalks => switch (_view) {
+        0 => _dayWalks,
+        1 => _weekWalks,
+        _ => _monthWalks,
+      };
 
-  List<WalkSessionRow> get _weekWalks => _walks
-      .where((w) => !w.startTime.isBefore(_weekStart))
-      .toList();
-
-  double get _todayKcal =>
-      _todayFood.fold(0.0, (a, e) => a + e.calories);
-
-  double get _todayProtein =>
-      _todayFood.fold(0.0, (a, e) => a + e.proteinG);
-
-  double get _todayCarbs =>
-      _todayFood.fold(0.0, (a, e) => a + e.carbsG);
-
-  double get _todayFat =>
-      _todayFood.fold(0.0, (a, e) => a + e.fatG);
+  double get _todayKcal => _todayFood.fold(0.0, (a, e) => a + e.calories);
+  double get _todayProtein => _todayFood.fold(0.0, (a, e) => a + e.proteinG);
+  double get _todayCarbs => _todayFood.fold(0.0, (a, e) => a + e.carbsG);
+  double get _todayFat => _todayFood.fold(0.0, (a, e) => a + e.fatG);
 
   List<double> get _weekKcalPerDay {
     final vals = List<double>.filled(7, 0);
     for (final e in _weekFood) {
       final i = e.date.difference(_weekStart).inDays;
       if (i >= 0 && i < 7) vals[i] += e.calories;
+    }
+    return vals;
+  }
+
+  List<double> get _monthKcalPerDay {
+    final vals = List<double>.filled(_daysInMonth, 0);
+    for (final e in _monthFood) {
+      final i = e.date.day - 1;
+      if (i >= 0 && i < vals.length) vals[i] += e.calories;
     }
     return vals;
   }
@@ -128,8 +215,13 @@ class _SummaryScreenState extends State<SummaryScreen> {
 
   double get _avgKcal => _daysLogged == 0
       ? 0
-      : _weekFood.fold(0.0, (a, e) => a + e.calories) /
-          _daysLogged;
+      : _weekFood.fold(0.0, (a, e) => a + e.calories) / _daysLogged;
+
+  int get _monthDaysLogged => _monthFood.map((e) => e.date.day).toSet().length;
+
+  double get _monthAvgKcal => _monthDaysLogged == 0
+      ? 0
+      : _monthFood.fold(0.0, (a, e) => a + e.calories) / _monthDaysLogged;
 
   Set<int> get _activeWeekDays {
     final days = <int>{};
@@ -147,27 +239,76 @@ class _SummaryScreenState extends State<SummaryScreen> {
     return days;
   }
 
+  Set<int> get _activeMonthDays => {
+        for (final w in _monthWorkouts) w.startTime.day,
+        for (final w in _monthWalks) w.startTime.day,
+      };
+
+  Set<DateTime> _activeDayDates() {
+    DateTime dayOf(DateTime d) => DateTime(d.year, d.month, d.day);
+    return {
+      for (final w in _workouts) dayOf(w.startTime),
+      for (final w in _walks) dayOf(w.startTime),
+    };
+  }
+
+  int get _currentStreak {
+    final active = _activeDayDates();
+    var day = _todayStart;
+    if (!active.contains(day)) {
+      day = day.subtract(const Duration(days: 1));
+    }
+    var streak = 0;
+    while (active.contains(day)) {
+      streak++;
+      day = day.subtract(const Duration(days: 1));
+    }
+    return streak;
+  }
+
+  int get _monthWorkoutDays =>
+      _monthWorkouts.map((w) => w.startTime.day).toSet().length;
+
+  int get _monthBestStreak {
+    final active = _activeMonthDays;
+    var best = 0;
+    var run = 0;
+    for (var d = 1; d <= _daysInMonth; d++) {
+      if (active.contains(d)) {
+        run++;
+        if (run > best) best = run;
+      } else {
+        run = 0;
+      }
+    }
+    return best;
+  }
+
+  int get _scopeSessionTarget => _view == 2 ? 20 : 5;
+
+  List<WorkoutSessionWithSets> get _scopeSessionsForBanner =>
+      _view == 2 ? _monthWorkouts : _weekWorkouts;
+
+  String get _scopeLabel => _view == 2 ? 'month' : 'week';
+
   String get _verdict {
     if (_view == 0) {
       if (_dayWorkouts.isNotEmpty && _todayFood.isNotEmpty) {
-        return 'Full house';
+        return 'Session and meals logged today';
       }
-      if (_dayWorkouts.isNotEmpty) return 'Trained today';
-      if (_todayFood.isNotEmpty) return 'Fuelled up';
-      if (_dayWalks.isNotEmpty) return 'On the move';
-      return 'Clean slate';
+      if (_dayWorkouts.isNotEmpty) return 'Workout complete today';
+      if (_todayFood.isNotEmpty) return 'Nutrition logged today';
+      if (_dayWalks.isNotEmpty) return 'Walk logged today';
+      return DateFormat('EEEE, MMM d').format(DateTime.now());
     }
-    switch (_weekWorkouts.length) {
-      case 0:
-        return 'Ready when you are';
-      case 1:
-        return 'Warming up';
-      case 2:
-      case 3:
-        return 'On track';
-      default:
-        return 'Killing it';
+    if (_view == 2) {
+      final n = _monthWorkouts.length;
+      if (n == 0) return 'No sessions logged this month';
+      return '$n ${n == 1 ? 'session' : 'sessions'} logged this month';
     }
+    final n = _weekWorkouts.length;
+    if (n == 0) return 'Fresh week ahead';
+    return '$n ${n == 1 ? 'session' : 'sessions'} this week';
   }
 
   void _openSettings() {
@@ -180,202 +321,69 @@ class _SummaryScreenState extends State<SummaryScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final pal = AppTheme.paletteOf(context);
 
     return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            GreetingHeader(
-              subtitle: _verdict,
-              onSettingsTap: _openSettings,
-            ),
-            const SizedBox(height: AppTheme.spaceMD),
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                  horizontal: AppTheme.spaceLG),
-              child: SegmentSwitch(
-                options: const ['Day', 'Week'],
-                index: _view,
-                onChanged: (i) => setState(() => _view = i),
+      body: AuroraBackground(
+        child: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              GreetingHeader(
+                subtitle: _verdict,
+                onSettingsTap: _openSettings,
               ),
-            ),
-            Expanded(
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 250),
-                child: KeyedSubtree(
+              const SizedBox(height: AppTheme.spaceMD),
+              Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: AppTheme.spaceLG),
+                child: SegmentSwitch(
+                  options: const ['Day', 'Week', 'Month'],
+                  index: _view,
+                  onChanged: (i) => setState(() => _view = i),
+                ),
+              ),
+              const SizedBox(height: AppTheme.spaceSM),
+              Expanded(
+                child: ListView(
                   key: ValueKey(_view),
-                  child: ListView(
-                    padding: const EdgeInsets.fromLTRB(
-                        AppTheme.spaceLG,
-                        AppTheme.spaceLG,
-                        AppTheme.spaceLG,
-                        96),
-                    children: [
-                      _buildChallengeBanner(),
-                      const SizedBox(height: AppTheme.spaceLG),
-                      WeekStrip(
-                        weekStart: _weekStart,
-                        markedDays: _activeWeekDays,
+                  padding: const EdgeInsets.fromLTRB(
+                    AppTheme.spaceLG,
+                    AppTheme.spaceSM,
+                    AppTheme.spaceLG,
+                    112,
+                  ),
+                  children: [
+                    _buildRhythmBanner(),
+                    const SizedBox(height: AppTheme.spaceMD),
+                    if (_view == 2)
+                      _buildMonthCard(theme, pal)
+                    else
+                      GlassCard(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppTheme.spaceSM,
+                          vertical: AppTheme.spaceMD,
+                        ),
+                        child: WeekStrip(
+                          weekStart: _weekStart,
+                          markedDays: _activeWeekDays,
+                        ),
                       ),
-                      const SizedBox(height: AppTheme.spaceLG),
-                      _buildStatTiles(theme),
-                      if (widget.onOpenTab != null) ...[
-                        const SectionHeader('QUICK ACTIONS'),
-                        _buildQuickActions(theme),
-                      ],
-                      const SectionHeader('TRAINING'),
-                      _buildTrainingCard(theme),
-                      const SectionHeader('MOVEMENT'),
-                      _buildMovementCard(theme),
-                      const SectionHeader('NUTRITION'),
-                      _buildNutritionCard(theme),
-                      const SectionHeader('BODY'),
-                      _buildBodyCard(theme),
+                    const SectionHeader('TRAINING'),
+                        _buildTrainingCard(theme, pal),
+                        const SectionHeader('MOVEMENT'),
+                        _buildMovementCard(theme, pal),
+                        const SectionHeader('NUTRITION'),
+                        _buildNutritionCard(theme, pal),
+                        const SectionHeader('BODY'),
+                        _buildBodyCard(theme, pal),
+                        if (widget.onOpenTab != null) ...[
+                          const SectionHeader('JUMP TO'),
+                          _buildQuickActions(theme, pal),
+                        ],
                     ],
                   ),
                 ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildChallengeBanner() {
-    final sessions = _weekWorkouts.length;
-    return ChallengeBanner(
-      subtitle: sessions == 0
-          ? 'No sessions yet — start the streak'
-          : '$sessions of 6 sessions done this week',
-      progress: (sessions / 6).clamp(0.0, 1.0),
-      onTap: () {
-        ScaffoldMessenger.of(context).hideCurrentSnackBar();
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content:
-                Text('Challenge locked in — 14 days of energy 🔥'),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildStatTiles(ThemeData theme) {
-    final isDay = _view == 0;
-
-    final daySteps = _dayWalks.fold(0, (a, w) => a + w.steps);
-    final weekSteps = _weekWalks.fold(0, (a, w) => a + w.steps);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          isDay
-              ? DateFormat('EEEE, MMM d')
-                  .format(DateTime.now())
-                  .toUpperCase()
-              : '${DateFormat('MMM d').format(_weekStart).toUpperCase()}'
-                  ' — ${DateFormat('MMM d').format(_weekStart.add(const Duration(days: 6))).toUpperCase()}',
-          style: TextStyle(
-            fontSize: 10.5,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 2.5,
-            color: AppTheme.textMuted,
-          ),
-        ),
-        const SizedBox(height: AppTheme.spaceSM),
-        Row(
-          children: [
-            Expanded(
-              child: StatTile(
-                icon: Icons.fitness_center_rounded,
-                value:
-                    '${isDay ? _dayWorkouts.length : _weekWorkouts.length}',
-                label: isDay ? 'WORKOUTS' : 'SESSIONS',
-                color: AppTheme.lime,
-              ),
-            ),
-            const SizedBox(width: AppTheme.spaceSM),
-            Expanded(
-              child: StatTile(
-                icon: Icons.directions_walk_rounded,
-                value: _fmtInt
-                    .format(isDay ? daySteps : weekSteps),
-                label: 'STEPS',
-                color: AppTheme.coral,
-              ),
-            ),
-            const SizedBox(width: AppTheme.spaceSM),
-            Expanded(
-              child: StatTile(
-                icon: Icons.local_fire_department_rounded,
-                value: _fmtInt.format(isDay
-                    ? _todayKcal.round()
-                    : _avgKcal.round()),
-                label: isDay ? 'KCAL' : 'KCAL AVG',
-                color: AppTheme.sky,
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _buildQuickActions(ThemeData theme) {
-    return GlassCard(
-      padding: EdgeInsets.zero,
-      child: IntrinsicHeight(
-        child: Row(
-          children: [
-            _actionCell(theme, 'WORKOUT',
-                Icons.fitness_center_rounded, 0),
-            _vd(),
-            _actionCell(
-                theme, 'WALK', Icons.directions_walk_rounded, 4),
-            _vd(),
-            _actionCell(theme, 'WEIGH-IN',
-                Icons.monitor_weight_rounded, 3),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _actionCell(
-      ThemeData theme, String label, IconData icon, int tabIndex) {
-    return Expanded(
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () {
-          HitHaptics.selectionClick();
-          widget.onOpenTab?.call(tabIndex);
-        },
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 14),
-          child: Column(
-            children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: AppTheme.lime.withValues(alpha: 0.12),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(icon, size: 18, color: AppTheme.lime),
-              ),
-              const SizedBox(height: 7),
-              Text(
-                label,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  fontSize: 9,
-                  letterSpacing: 1.5,
-                  fontWeight: FontWeight.w700,
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
             ],
           ),
         ),
@@ -383,17 +391,55 @@ class _SummaryScreenState extends State<SummaryScreen> {
     );
   }
 
-  Widget _buildTrainingCard(ThemeData theme) {
-    final workouts = _view == 0 ? _dayWorkouts : _weekWorkouts;
+  Widget _buildRhythmBanner() {
+    final sessions = _scopeSessionsForBanner.length;
+    final target = _scopeSessionTarget;
+    final streak = _currentStreak;
+    final eyebrow = streak > 0
+        ? '$streak-DAY STREAK'
+        : (_view == 2 ? 'MONTHLY TARGET' : 'WEEKLY TARGET');
+
+    final title = sessions == 0
+        ? 'Start your $_scopeLabel'
+        : '$sessions of $target workouts this $_scopeLabel';
+
+    final subtitle = _view == 0 && _dayWorkouts.isNotEmpty
+        ? 'Trained today · Keep the momentum going'
+        : '${_activeWeekDays.length} active days this week';
+
+    return ChallengeBanner(
+      eyebrow: eyebrow,
+      title: title,
+      subtitle: subtitle,
+      cta: 'Train',
+      progress: (sessions / target).clamp(0.0, 1.0),
+      completedSegments: _view == 2 ? null : sessions.clamp(0, target),
+      totalSegments: _view == 2 ? null : target,
+      onTap: widget.onOpenTab == null ? null : () => widget.onOpenTab!(0),
+    );
+  }
+
+  String get _trainingEmptyText => switch (_view) {
+        0 => 'No workout logged today. Tap to open Train.',
+        2 => 'No workouts logged this month yet.',
+        _ => 'No workouts logged this week yet.',
+      };
+
+  Widget _buildTrainingCard(ThemeData theme, HitPalette pal) {
+    final workouts = _scopedWorkouts;
+    final openTrain =
+        widget.onOpenTab == null ? null : () => widget.onOpenTab!(0);
 
     if (workouts.isEmpty) {
       return GlassCard(
+        onTap: openTrain,
+        accentBarColor: pal.accent,
         child: _emptyRow(
           theme,
+          pal,
           icon: Icons.fitness_center_rounded,
-          text: _view == 0
-              ? 'No workout today. The Train tab is ready when you are.'
-              : 'No workouts this week yet — one session flips this card.',
+          text: _trainingEmptyText,
+          hasAction: openTrain != null,
         ),
       );
     }
@@ -405,91 +451,115 @@ class _SummaryScreenState extends State<SummaryScreen> {
       minutes += w.duration.inMinutes;
       for (final s in w.sets) {
         final wt = s.setLog.weightKg;
-        if (wt != null &&
-            wt > 0 &&
-            (heaviest == null || wt > heaviest)) {
+        if (wt != null && wt > 0 && (heaviest == null || wt > heaviest)) {
           heaviest = wt;
         }
       }
     }
 
     return GlassCard(
+      onTap: openTrain,
+      accentBarColor: pal.accent,
       padding: EdgeInsets.zero,
       child: IntrinsicHeight(
         child: Row(
           children: [
-            _cell('${workouts.length}', 'SESSIONS', lime: true),
-            _vd(),
-            _cell('$sets', 'SETS'),
-            _vd(),
-            _cell(
-                heaviest != null ? _trim(heaviest) : '—',
-                'TOP KG'),
-            _vd(),
-            _cell(_fmtMins(minutes), 'TIME'),
+            _cell(pal, '${workouts.length}', 'SESSIONS', accent: true),
+            _vd(pal),
+            _cell(pal, '$sets', 'SETS'),
+            _vd(pal),
+            _cell(pal, heaviest != null ? _trim(heaviest) : '—', 'TOP KG'),
+            _vd(pal),
+            _cell(pal, _fmtMins(minutes), 'TIME'),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildMovementCard(ThemeData theme) {
-    final walks = _view == 0 ? _dayWalks : _weekWalks;
+  String get _movementEmptyText => switch (_view) {
+        0 => 'No tracked walks today. Tap to open Steps.',
+        2 => 'No tracked walks this month yet.',
+        _ => 'No tracked walks this week yet.',
+      };
 
-    if (walks.isEmpty) {
+  Widget _buildMovementCard(ThemeData theme, HitPalette pal) {
+    final walks = _scopedWalks;
+    final openSteps =
+        widget.onOpenTab == null ? null : () => widget.onOpenTab!(3);
+
+    final dayTreadmillSteps = _dayWalks
+        .where((w) => w.mode == 'treadmill')
+        .fold(0, (a, w) => a + w.steps);
+    final tracker = StepTracker.I;
+    final liveDaySteps = tracker.sensorAvailable
+        ? tracker.steps + dayTreadmillSteps
+        : _dayWalks.fold(0, (a, w) => a + w.steps);
+
+    if (walks.isEmpty && (_view != 0 || liveDaySteps == 0)) {
       return GlassCard(
+        onTap: openSteps,
+        accentBarColor: pal.mint,
         child: _emptyRow(
           theme,
+          pal,
           icon: Icons.directions_walk_rounded,
-          text: _view == 0
-              ? 'No tracked walks today. Steps tab → Start a Walk.'
-              : 'No tracked walks this week yet.',
+          text: _movementEmptyText,
+          hasAction: openSteps != null,
         ),
       );
     }
 
-    final steps = walks.fold(0, (a, w) => a + w.steps);
-    final meters =
-        walks.fold(0.0, (a, w) => a + w.distanceMeters);
-    final minutes =
-        walks.fold(0, (a, w) => a + (w.durationSeconds ~/ 60));
+    final walkSteps = walks.fold(0, (a, w) => a + w.steps);
+    final steps = _view == 0 ? liveDaySteps : walkSteps;
+    final meters = walks.fold(0.0, (a, w) => a + w.distanceMeters);
+    final minutes = walks.fold(0, (a, w) => a + (w.durationSeconds ~/ 60));
 
     return GlassCard(
+      onTap: openSteps,
+      accentBarColor: pal.mint,
       padding: EdgeInsets.zero,
       child: IntrinsicHeight(
         child: Row(
           children: [
-            _cell(_fmtInt.format(steps), 'STEPS', lime: true),
-            _vd(),
-            _cell('${walks.length}', 'WALKS'),
-            _vd(),
-            _cell(_fmtDistance(meters), 'DIST'),
-            _vd(),
-            _cell(_fmtMins(minutes), 'TIME'),
+            _cell(pal, _fmtInt.format(steps), 'STEPS', accent: true),
+            _vd(pal),
+            _cell(pal, '${walks.length}', 'WALKS'),
+            _vd(pal),
+            _cell(pal, _fmtDistance(meters), 'DIST'),
+            _vd(pal),
+            _cell(pal, _fmtMins(minutes), 'TIME'),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildNutritionCard(ThemeData theme) {
+  Widget _buildNutritionCard(ThemeData theme, HitPalette pal) {
+    final openBody =
+        widget.onOpenTab == null ? null : () => widget.onOpenTab!(1);
+
     if (_view == 0) {
       if (_todayFood.isEmpty) {
         return GlassCard(
+          onTap: openBody,
+          accentBarColor: pal.sky,
           child: _emptyRow(
             theme,
+            pal,
             icon: Icons.restaurant_menu_rounded,
-            text:
-                'Nothing logged today. Body tab → Diet → Add Food.',
+            text: 'Nothing logged today. Tap to log food in Body.',
+            hasAction: openBody != null,
           ),
         );
       }
 
       final kcal = _todayKcal;
-      final progress =
-          (kcal / _goals.calories).clamp(0.0, 1.0);
+      final progress = (kcal / _goals.calories).clamp(0.0, 1.0);
 
       return GlassCard(
+        onTap: openBody,
+        accentBarColor: pal.sky,
         child: Column(
           children: [
             Row(
@@ -497,13 +567,10 @@ class _SummaryScreenState extends State<SummaryScreen> {
               children: [
                 Text(
                   _fmtInt.format(kcal.round()),
-                  style:
-                      theme.textTheme.headlineSmall?.copyWith(
+                  style: theme.textTheme.headlineSmall?.copyWith(
                     fontWeight: FontWeight.w800,
-                    color: AppTheme.lime,
-                    fontFeatures: const [
-                      FontFeature.tabularFigures()
-                    ],
+                    color: pal.text,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
                 const SizedBox(width: 6),
@@ -512,34 +579,208 @@ class _SummaryScreenState extends State<SummaryScreen> {
                   child: Text(
                     '/ ${_fmtInt.format(_goals.calories)} kcal',
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color:
-                          theme.colorScheme.onSurfaceVariant,
+                      color: pal.textMuted,
                     ),
                   ),
                 ),
                 const Spacer(),
                 Text(
-                  '${_todayFood.length} ENTRIES',
-                  style:
-                      theme.textTheme.labelSmall?.copyWith(
-                    letterSpacing: 1,
-                    color:
-                        theme.colorScheme.onSurfaceVariant,
+                  '${_todayFood.length} ${_todayFood.length == 1 ? 'entry' : 'entries'}',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: pal.textMuted,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ],
             ),
             const SizedBox(height: AppTheme.spaceMD),
-            GradientBar(progress: progress, height: 8),
+            GradientBar(progress: progress, height: 7),
             const SizedBox(height: AppTheme.spaceMD),
-            _compactMacro(theme, 'Protein', _todayProtein,
-                _goals.protein, _proteinColor),
+            _compactMacro(
+              theme,
+              pal,
+              'Protein',
+              _todayProtein,
+              _goals.protein,
+              _proteinColor,
+            ),
             const SizedBox(height: 10),
-            _compactMacro(theme, 'Carbs', _todayCarbs,
-                _goals.carbs, _carbColor),
+            _compactMacro(
+              theme,
+              pal,
+              'Carbs',
+              _todayCarbs,
+              _goals.carbs,
+              _carbColor,
+            ),
             const SizedBox(height: 10),
-            _compactMacro(theme, 'Fat', _todayFat,
-                _goals.fat, _fatColor),
+            _compactMacro(
+              theme,
+              pal,
+              'Fat',
+              _todayFat,
+              _goals.fat,
+              _fatColor,
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (_view == 2) {
+      if (_monthFood.isEmpty) {
+        return GlassCard(
+          onTap: openBody,
+          accentBarColor: pal.sky,
+          child: _emptyRow(
+            theme,
+            pal,
+            icon: Icons.restaurant_menu_rounded,
+            text: 'No food logged this month yet.',
+            hasAction: openBody != null,
+          ),
+        );
+      }
+
+      final kcalPerDay = _monthKcalPerDay;
+      final days = _daysInMonth;
+      final todayIdx = _isCurrentMonth ? DateTime.now().day - 1 : -1;
+      final maxVal = kcalPerDay.reduce((a, b) => a > b ? a : b);
+      double maxY =
+          (maxVal > _goals.calories ? maxVal : _goals.calories) * 1.15;
+      if (maxY <= 0) maxY = 1000;
+
+      return GlassCard(
+        onTap: openBody,
+        accentBarColor: pal.sky,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  _fmtInt.format(_monthAvgKcal.round()),
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: pal.text,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 2),
+                  child: Text(
+                    'avg kcal / day',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: pal.textMuted,
+                    ),
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  '$_monthDaysLogged/$_daysElapsed logged',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: pal.textMuted,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppTheme.spaceSM),
+            Text(
+              'Goal ${_fmtInt.format(_goals.calories)} kcal',
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: pal.textMuted,
+              ),
+            ),
+            const SizedBox(height: AppTheme.spaceSM),
+            SizedBox(
+              height: 148,
+              child: BarChart(
+                BarChartData(
+                  alignment: BarChartAlignment.spaceAround,
+                  maxY: maxY,
+                  gridData: const FlGridData(show: false),
+                  borderData: FlBorderData(show: false),
+                  extraLinesData: ExtraLinesData(
+                    horizontalLines: [
+                      HorizontalLine(
+                        y: _goals.calories.toDouble(),
+                        color: pal.textMuted.withValues(alpha: 0.45),
+                        strokeWidth: 1,
+                        dashArray: const [5, 5],
+                      ),
+                    ],
+                  ),
+                  barTouchData: BarTouchData(
+                    touchTooltipData: BarTouchTooltipData(
+                      getTooltipColor: (_) => pal.surfaceAlt,
+                      getTooltipItem: (group, groupIndex, rod, rodIndex) =>
+                          BarTooltipItem(
+                        '${rod.toY.round()} kcal',
+                        TextStyle(
+                          color: pal.text,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                  titlesData: FlTitlesData(
+                    leftTitles: const AxisTitles(
+                        sideTitles: SideTitles(showTitles: false)),
+                    rightTitles: const AxisTitles(
+                        sideTitles: SideTitles(showTitles: false)),
+                    topTitles: const AxisTitles(
+                        sideTitles: SideTitles(showTitles: false)),
+                    bottomTitles: AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        reservedSize: 22,
+                        interval: 1,
+                        getTitlesWidget: (value, meta) {
+                          final day = value.toInt() + 1;
+                          final show =
+                              day == 1 || day % 5 == 0 || day == days;
+                          if (!show || day < 1 || day > days) {
+                            return const SizedBox();
+                          }
+                          final isToday = day - 1 == todayIdx;
+                          return Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: Text(
+                              '$day',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                fontSize: 10,
+                                color: isToday ? pal.accentText : pal.textMuted,
+                                fontWeight:
+                                    isToday ? FontWeight.w800 : FontWeight.w500,
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                  barGroups: [
+                    for (var i = 0; i < days; i++)
+                      BarChartGroupData(
+                        x: i,
+                        barRods: [
+                          BarChartRodData(
+                            toY: kcalPerDay[i],
+                            width: 4,
+                            borderRadius: const BorderRadius.vertical(
+                              top: Radius.circular(2),
+                            ),
+                            color: i == todayIdx ? pal.accent : pal.track,
+                          ),
+                        ],
+                      ),
+                  ],
+                ),
+              ),
+            ),
           ],
         ),
       );
@@ -547,10 +788,14 @@ class _SummaryScreenState extends State<SummaryScreen> {
 
     if (_weekFood.isEmpty) {
       return GlassCard(
+        onTap: openBody,
+        accentBarColor: pal.sky,
         child: _emptyRow(
           theme,
+          pal,
           icon: Icons.restaurant_menu_rounded,
-          text: 'No food logged this week yet. Body tab → Diet.',
+          text: 'No food logged this week yet.',
+          hasAction: openBody != null,
         ),
       );
     }
@@ -558,12 +803,12 @@ class _SummaryScreenState extends State<SummaryScreen> {
     final kcalPerDay = _weekKcalPerDay;
     final todayIdx = _todayStart.weekday - 1;
     final maxVal = kcalPerDay.reduce((a, b) => a > b ? a : b);
-    double maxY =
-        (maxVal > _goals.calories ? maxVal : _goals.calories) *
-            1.15;
+    double maxY = (maxVal > _goals.calories ? maxVal : _goals.calories) * 1.15;
     if (maxY <= 0) maxY = 1000;
 
     return GlassCard(
+      onTap: openBody,
+      accentBarColor: pal.sky,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -572,73 +817,42 @@ class _SummaryScreenState extends State<SummaryScreen> {
             children: [
               Text(
                 _fmtInt.format(_avgKcal.round()),
-                style:
-                    theme.textTheme.headlineSmall?.copyWith(
+                style: theme.textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.w800,
-                  color: AppTheme.lime,
-                  fontFeatures: const [
-                    FontFeature.tabularFigures()
-                  ],
+                  color: pal.text,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
               const SizedBox(width: 6),
               Padding(
                 padding: const EdgeInsets.only(bottom: 2),
                 child: Text(
-                  'AVG KCAL / DAY',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    letterSpacing: 1.2,
-                    color:
-                        theme.colorScheme.onSurfaceVariant,
+                  'avg kcal / day',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: pal.textMuted,
                   ),
                 ),
               ),
               const Spacer(),
               Text(
-                '$_daysLogged/7 LOGGED',
+                '$_daysLogged/7 logged',
                 style: theme.textTheme.labelSmall?.copyWith(
-                  letterSpacing: 1,
-                  color:
-                      theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppTheme.spaceMD),
-
-          Row(
-            children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (var i = 0; i < 3; i++)
-                    Container(
-                      width: 5,
-                      height: 1.5,
-                      margin: const EdgeInsets.only(
-                          right: 2),
-                      color: theme.colorScheme
-                          .onSurfaceVariant
-                          .withValues(alpha: 0.5),
-                    ),
-                ],
-              ),
-              const SizedBox(width: 8),
-              Text(
-                'GOAL ${_fmtInt.format(_goals.calories)} KCAL',
-                style:
-                    theme.textTheme.labelSmall?.copyWith(
-                  letterSpacing: 1,
-                  color: theme
-                      .colorScheme.onSurfaceVariant,
+                  color: pal.textMuted,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ],
           ),
           const SizedBox(height: AppTheme.spaceSM),
-
+          Text(
+            'Goal ${_fmtInt.format(_goals.calories)} kcal',
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: pal.textMuted,
+            ),
+          ),
+          const SizedBox(height: AppTheme.spaceSM),
           SizedBox(
-            height: 150,
+            height: 148,
             child: BarChart(
               BarChartData(
                 alignment: BarChartAlignment.spaceAround,
@@ -649,9 +863,7 @@ class _SummaryScreenState extends State<SummaryScreen> {
                   horizontalLines: [
                     HorizontalLine(
                       y: _goals.calories.toDouble(),
-                      color: theme
-                          .colorScheme.onSurfaceVariant
-                          .withValues(alpha: 0.5),
+                      color: pal.textMuted.withValues(alpha: 0.45),
                       strokeWidth: 1,
                       dashArray: const [5, 5],
                     ),
@@ -659,59 +871,14 @@ class _SummaryScreenState extends State<SummaryScreen> {
                 ),
                 barTouchData: BarTouchData(
                   touchTooltipData: BarTouchTooltipData(
-                    getTooltipItem: (group, groupIndex,
-                            rod, rodIndex) =>
+                    getTooltipColor: (_) => pal.surfaceAlt,
+                    getTooltipItem: (group, groupIndex, rod, rodIndex) =>
                         BarTooltipItem(
                       '${rod.toY.round()} kcal',
-                      const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w800,
+                      TextStyle(
+                        color: pal.text,
+                        fontWeight: FontWeight.w700,
                       ),
-                    ),
-                  ),
-                ),
-                titlesData: FlTitlesData(
-                  leftTitles: const AxisTitles(
-                      sideTitles:
-                          SideTitles(showTitles: false)),
-                  rightTitles: const AxisTitles(
-                      sideTitles:
-                          SideTitles(showTitles: false)),
-                  topTitles: const AxisTitles(
-                      sideTitles:
-                          SideTitles(showTitles: false)),
-                  bottomTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      reservedSize: 22,
-                      getTitlesWidget: (value, meta) {
-                        const labels = [
-                          'M', 'T', 'W', 'T', 'F', 'S', 'S'
-                        ];
-                        final i = value.toInt();
-                        if (i < 0 || i > 6) {
-                          return const SizedBox();
-                        }
-                        return Padding(
-                          padding:
-                              const EdgeInsets.only(top: 6),
-                          child: Text(
-                            labels[i],
-                            style: theme
-                                .textTheme.labelSmall
-                                ?.copyWith(
-                              fontSize: 10,
-                              color: i == todayIdx
-                                  ? AppTheme.lime
-                                  : theme.colorScheme
-                                      .onSurfaceVariant,
-                              fontWeight: i == todayIdx
-                                  ? FontWeight.w800
-                                  : FontWeight.w500,
-                            ),
-                          ),
-                        );
-                      },
                     ),
                   ),
                 ),
@@ -723,17 +890,48 @@ class _SummaryScreenState extends State<SummaryScreen> {
                         BarChartRodData(
                           toY: kcalPerDay[i],
                           width: 16,
-                          borderRadius:
-                              const BorderRadius.vertical(
-                                  top: Radius.circular(6)),
-                          color: i == todayIdx
-                              ? AppTheme.lime
-                              : theme.colorScheme
-                                  .surfaceContainerHighest,
+                          borderRadius: const BorderRadius.vertical(
+                            top: Radius.circular(6),
+                          ),
+                          color: i == todayIdx ? pal.accent : pal.track,
                         ),
                       ],
                     ),
                 ],
+                titlesData: FlTitlesData(
+                  leftTitles: const AxisTitles(
+                      sideTitles: SideTitles(showTitles: false)),
+                  rightTitles: const AxisTitles(
+                      sideTitles: SideTitles(showTitles: false)),
+                  topTitles: const AxisTitles(
+                      sideTitles: SideTitles(showTitles: false)),
+                  bottomTitles: AxisTitles(
+                    sideTitles: SideTitles(
+                      showTitles: true,
+                      reservedSize: 22,
+                      getTitlesWidget: (value, meta) {
+                        const labels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+                        final i = value.toInt();
+                        if (i < 0 || i > 6) return const SizedBox();
+                        return Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Text(
+                            labels[i],
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              fontSize: 10,
+                              color: i == todayIdx
+                                  ? pal.accentText
+                                  : pal.textMuted,
+                              fontWeight: i == todayIdx
+                                  ? FontWeight.w800
+                                  : FontWeight.w500,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ),
               ),
             ),
           ),
@@ -742,168 +940,409 @@ class _SummaryScreenState extends State<SummaryScreen> {
     );
   }
 
-  Widget _buildBodyCard(ThemeData theme) {
+  Widget _buildBodyCard(ThemeData theme, HitPalette pal) {
+    final openBody =
+        widget.onOpenTab == null ? null : () => widget.onOpenTab!(1);
+
     if (_weights.isEmpty) {
       return GlassCard(
+        onTap: openBody,
+        accentBarColor: pal.sun,
         child: _emptyRow(
           theme,
+          pal,
           icon: Icons.scale_rounded,
-          text:
-              'No weigh-ins yet. Body tab → Weight → type & Log.',
+          text: 'No weigh-ins yet. Tap to log body weight.',
+          hasAction: openBody != null,
         ),
       );
     }
 
     if (_view == 0) {
       final latest = _weights.first;
-      final prev =
-          _weights.length >= 2 ? _weights[1] : null;
-      final delta = prev != null
-          ? latest.weightKg - prev.weightKg
-          : null;
+      final prev = _weights.length >= 2 ? _weights[1] : null;
+      final delta = prev != null ? latest.weightKg - prev.weightKg : null;
       final isToday = !latest.date.isBefore(_todayStart);
 
       return GlassCard(
+        onTap: openBody,
+        accentBarColor: pal.sun,
         child: Row(
           children: [
             Expanded(
               child: Column(
-                crossAxisAlignment:
-                    CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     '${_trim(latest.weightKg)} kg',
-                    style: theme.textTheme.headlineSmall
-                        ?.copyWith(
+                    style: theme.textTheme.headlineSmall?.copyWith(
                       fontWeight: FontWeight.w800,
-                      fontFeatures: const [
-                        FontFeature.tabularFigures()
-                      ],
+                      color: pal.text,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    '${isToday ? 'Today' : DateFormat('EEE, MMM d').format(latest.date).toUpperCase()}'
-                    ' • ${_weights.length} ENTRIES',
-                    style:
-                        theme.textTheme.labelSmall?.copyWith(
-                      letterSpacing: 1,
-                      color: theme.colorScheme
-                          .onSurfaceVariant,
+                    '${isToday ? 'Today' : DateFormat('EEE, MMM d').format(latest.date)}'
+                    ' · ${_weights.length} entries',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: pal.textMuted,
                     ),
                   ),
                 ],
               ),
             ),
-            if (delta != null) _deltaPill(theme, delta),
+            if (delta != null) _deltaPill(theme, pal, delta),
           ],
         ),
       );
     }
 
-    final week = _weights
-        .where((w) => !w.date.isBefore(_weekStart))
-        .toList();
+    final scoped = _view == 2
+        ? _weights
+            .where((w) => !w.date.isBefore(_month) && w.date.isBefore(_monthEnd))
+            .toList()
+        : _weights.where((w) => !w.date.isBefore(_weekStart)).toList();
 
-    if (week.isEmpty) {
+    if (scoped.isEmpty) {
       return GlassCard(
+        onTap: openBody,
+        accentBarColor: pal.sun,
         child: _emptyRow(
           theme,
+          pal,
           icon: Icons.scale_rounded,
-          text: 'No weigh-ins this week — one entry starts the story.',
+          text: 'No weigh-ins this $_scopeLabel yet.',
+          hasAction: openBody != null,
         ),
       );
     }
 
-    final latest = week.first;
-    final earliest = week.last;
-    final delta = week.length >= 2
-        ? latest.weightKg - earliest.weightKg
-        : null;
+    final latest = scoped.first;
+    final earliest = scoped.last;
+    final delta =
+        scoped.length >= 2 ? latest.weightKg - earliest.weightKg : null;
 
     return GlassCard(
+      onTap: openBody,
+      accentBarColor: pal.sun,
       child: Row(
         children: [
           Expanded(
             child: Column(
-              crossAxisAlignment:
-                  CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   '${_trim(latest.weightKg)} kg',
-                  style: theme.textTheme.headlineSmall
-                      ?.copyWith(
+                  style: theme.textTheme.headlineSmall?.copyWith(
                     fontWeight: FontWeight.w800,
-                    fontFeatures: const [
-                      FontFeature.tabularFigures()
-                    ],
+                    color: pal.text,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '${week.length} ${week.length == 1 ? 'ENTRY' : 'ENTRIES'} THIS WEEK'
-                  ' • LATEST ${DateFormat('EEE').format(latest.date).toUpperCase()}',
-                  style:
-                      theme.textTheme.labelSmall?.copyWith(
-                    letterSpacing: 1,
-                    color: theme.colorScheme
-                        .onSurfaceVariant,
+                  '${scoped.length} ${scoped.length == 1 ? 'entry' : 'entries'}'
+                  ' · Latest ${DateFormat('MMM d').format(latest.date)}',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: pal.textMuted,
                   ),
                 ),
               ],
             ),
           ),
-          if (delta != null) _deltaPill(theme, delta),
+          if (delta != null) _deltaPill(theme, pal, delta),
         ],
       ),
     );
   }
 
-  Widget _emptyRow(ThemeData theme,
-      {required IconData icon, required String text}) {
+  Widget _buildQuickActions(ThemeData theme, HitPalette pal) {
+    return GlassCard(
+      padding: EdgeInsets.zero,
+      child: IntrinsicHeight(
+        child: Row(
+          children: [
+            _actionCell(theme, pal, 'Workout', Icons.fitness_center_rounded, 0),
+            _vd(pal),
+            _actionCell(theme, pal, 'Walk', Icons.directions_walk_rounded, 4),
+            _vd(pal),
+            _actionCell(theme, pal, 'Weigh-in', Icons.monitor_weight_rounded, 3),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _actionCell(
+    ThemeData theme,
+    HitPalette pal,
+    String label,
+    IconData icon,
+    int tabIndex,
+  ) {
+    return Expanded(
+      child: InkWell(
+        onTap: () {
+          HitHaptics.selectionClick();
+          widget.onOpenTab?.call(tabIndex);
+        },
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          child: Column(
+            children: [
+              Icon(icon, size: 20, color: pal.accentText),
+              const SizedBox(height: 6),
+              Text(
+                label,
+                style: theme.textTheme.labelMedium?.copyWith(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  color: pal.text,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMonthCard(ThemeData theme, HitPalette pal) {
+    final streak = _currentStreak;
+    final best = _monthBestStreak;
+    final trained = _monthWorkoutDays;
+    final elapsed = _daysElapsed;
+    final pct = elapsed == 0 ? 0.0 : (trained / elapsed).clamp(0.0, 1.0);
+
+    return GlassCard(
+      padding: EdgeInsets.zero,
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppTheme.spaceSM,
+              AppTheme.space2XS,
+              AppTheme.spaceSM,
+              0,
+            ),
+            child: Row(
+              children: [
+                IconButton(
+                  onPressed: () => _changeMonth(-1),
+                  icon: const Icon(Icons.chevron_left_rounded, size: 22),
+                  color: pal.text,
+                  visualDensity: VisualDensity.compact,
+                ),
+                Expanded(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: _goToCurrentMonth,
+                    child: Center(
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            DateFormat('MMMM yyyy').format(_month),
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: pal.text,
+                            ),
+                          ),
+                          if (!_isCurrentMonth) ...[
+                            const SizedBox(width: 6),
+                            Icon(
+                              Icons.today_outlined,
+                              size: 14,
+                              color: pal.accentText,
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                IconButton(
+                  onPressed: _isCurrentMonth ? null : () => _changeMonth(1),
+                  icon: const Icon(Icons.chevron_right_rounded, size: 22),
+                  color: pal.text,
+                  visualDensity: VisualDensity.compact,
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppTheme.spaceMD,
+              AppTheme.space2XS,
+              AppTheme.spaceMD,
+              AppTheme.spaceLG,
+            ),
+            child: Column(
+              children: [
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: _monthStatCell(
+                          theme,
+                          pal,
+                          icon: Icons.local_fire_department_rounded,
+                          iconColor: streak > 0 ? pal.coral : pal.textMuted,
+                          value: '$streak',
+                          label: 'DAY STREAK',
+                          sub: best > 0
+                              ? 'Best $best this month'
+                              : 'Train today to start',
+                        ),
+                      ),
+                      _vd(pal),
+                      Expanded(
+                        child: _monthStatCell(
+                          theme,
+                          pal,
+                          icon: Icons.fitness_center_rounded,
+                          iconColor:
+                              trained > 0 ? pal.accentText : pal.textMuted,
+                          value: '$trained',
+                          label: 'DAYS TRAINED',
+                          sub: 'of $elapsed ${elapsed == 1 ? 'day' : 'days'}',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppTheme.spaceMD),
+                Row(
+                  children: [
+                    Text(
+                      'CONSISTENCY',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        letterSpacing: 1.1,
+                        color: pal.textMuted,
+                      ),
+                    ),
+                    const Spacer(),
+                    Text(
+                      '${(pct * 100).round()}%',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: pal.mint,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                GradientBar(
+                  progress: pct,
+                  height: 6,
+                  colors: [pal.mint.withValues(alpha: 0.65), pal.mint],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _monthStatCell(
+    ThemeData theme,
+    HitPalette pal, {
+    required IconData icon,
+    required Color iconColor,
+    required String value,
+    required String label,
+    required String sub,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Column(
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 18, color: iconColor),
+              const SizedBox(width: 6),
+              Text(
+                value,
+                style: theme.textTheme.headlineMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -1,
+                  color: pal.text,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            style: theme.textTheme.labelSmall?.copyWith(
+              fontSize: 9.5,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.1,
+              color: pal.textMuted,
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            sub,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodySmall?.copyWith(
+              fontSize: 11,
+              color: pal.textMuted,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _emptyRow(
+    ThemeData theme,
+    HitPalette pal, {
+    required IconData icon,
+    required String text,
+    bool hasAction = false,
+  }) {
     return Row(
       children: [
-        Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(
-            color: AppTheme.lime.withValues(alpha: 0.12),
-            shape: BoxShape.circle,
-          ),
-          child: Icon(icon, size: 19, color: AppTheme.lime),
-        ),
+        Icon(icon, size: 20, color: pal.textMuted),
         const SizedBox(width: AppTheme.spaceMD),
         Expanded(
           child: Text(
             text,
             style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+              color: pal.textMuted,
               height: 1.4,
             ),
           ),
         ),
+        if (hasAction) ...[
+          const SizedBox(width: AppTheme.spaceXS),
+          Icon(Icons.chevron_right_rounded, size: 18, color: pal.textMuted),
+        ],
       ],
     );
   }
 
-  Widget _deltaPill(ThemeData theme, double delta) {
+  Widget _deltaPill(ThemeData theme, HitPalette pal, double delta) {
     final isUp = delta >= 0;
-    final color = isUp ? AppTheme.coral : AppTheme.mint;
+    final color = isUp ? pal.coral : pal.mint;
     return Container(
-      padding: const EdgeInsets.symmetric(
-          horizontal: 10, vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.14),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: color.withValues(alpha: 0.35)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(
-            isUp
-                ? Icons.arrow_upward_rounded
-                : Icons.arrow_downward_rounded,
+            isUp ? Icons.arrow_upward_rounded : Icons.arrow_downward_rounded,
             size: 12,
             color: color,
           ),
@@ -912,7 +1351,7 @@ class _SummaryScreenState extends State<SummaryScreen> {
             '${delta >= 0 ? '+' : ''}${delta.toStringAsFixed(1)} kg',
             style: theme.textTheme.labelMedium?.copyWith(
               color: color,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ],
@@ -920,20 +1359,30 @@ class _SummaryScreenState extends State<SummaryScreen> {
     );
   }
 
-  Widget _compactMacro(ThemeData theme, String label,
-      double value, int goal, Color color) {
-    final progress =
-        goal > 0 ? (value / goal).clamp(0.0, 1.0) : 0.0;
+  Widget _compactMacro(
+    ThemeData theme,
+    HitPalette pal,
+    String label,
+    double value,
+    int goal,
+    Color color,
+  ) {
+    final progress = goal > 0 ? (value / goal).clamp(0.0, 1.0) : 0.0;
     return Column(
       children: [
         Row(
           children: [
+            Container(
+              width: 7,
+              height: 7,
+              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+            ),
+            const SizedBox(width: 7),
             Text(
-              label.toUpperCase(),
-              style: theme.textTheme.labelSmall?.copyWith(
-                letterSpacing: 1.2,
-                color:
-                    theme.colorScheme.onSurfaceVariant,
+              label,
+              style: theme.textTheme.bodySmall?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: pal.textMuted,
               ),
             ),
             const Spacer(),
@@ -941,9 +1390,8 @@ class _SummaryScreenState extends State<SummaryScreen> {
               '${_trim(value)} / $goal g',
               style: theme.textTheme.bodySmall?.copyWith(
                 fontWeight: FontWeight.w700,
-                fontFeatures: const [
-                  FontFeature.tabularFigures()
-                ],
+                color: pal.text,
+                fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
           ],
@@ -952,21 +1400,24 @@ class _SummaryScreenState extends State<SummaryScreen> {
         GradientBar(
           progress: progress,
           height: 5,
-          gradient: LinearGradient(
-            colors: [color.withValues(alpha: 0.55), color],
-          ),
+          colors: [color.withValues(alpha: 0.65), color],
         ),
       ],
     );
   }
 
-  Widget _vd() => Container(
+  Widget _vd(HitPalette pal) => Container(
         width: 1,
         margin: const EdgeInsets.symmetric(vertical: 14),
-        color: AppTheme.hairlineDark,
+        color: pal.hairline,
       );
 
-  Widget _cell(String value, String label, {bool lime = false}) {
+  Widget _cell(
+    HitPalette pal,
+    String value,
+    String label, {
+    bool accent = false,
+  }) {
     final theme = Theme.of(context);
     return Expanded(
       child: Padding(
@@ -980,19 +1431,17 @@ class _SummaryScreenState extends State<SummaryScreen> {
               style: theme.textTheme.titleLarge?.copyWith(
                 fontWeight: FontWeight.w800,
                 fontSize: 18,
-                color: lime ? AppTheme.lime : AppTheme.text,
-                fontFeatures: const [
-                  FontFeature.tabularFigures()
-                ],
+                color: accent ? pal.accentText : pal.text,
+                fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
             const SizedBox(height: 2),
             Text(
               label,
               style: theme.textTheme.labelSmall?.copyWith(
-                fontSize: 9,
-                letterSpacing: 1.5,
-                color: theme.colorScheme.onSurfaceVariant,
+                fontSize: 9.5,
+                letterSpacing: 1.0,
+                color: pal.textMuted,
               ),
             ),
           ],
@@ -1001,12 +1450,10 @@ class _SummaryScreenState extends State<SummaryScreen> {
     );
   }
 
-  String _trim(double v) => v == v.roundToDouble()
-      ? v.round().toString()
-      : v.toStringAsFixed(1);
+  String _trim(double v) =>
+      v == v.roundToDouble() ? v.round().toString() : v.toStringAsFixed(1);
 
-  String _fmtMins(int m) =>
-      m >= 60 ? '${m ~/ 60}h ${m % 60}m' : '${m}m';
+  String _fmtMins(int m) => m >= 60 ? '${m ~/ 60}h ${m % 60}m' : '${m}m';
 
   String _fmtDistance(double meters) => meters >= 1000
       ? '${(meters / 1000).toStringAsFixed(1)}km'

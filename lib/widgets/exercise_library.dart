@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import '../data/exercise_catalog.dart';
 import '../models/models.dart';
+import '../services/hit_settings.dart';
 import '../theme/app_theme.dart';
 import 'exercise_tile.dart';
-import '../services/hit_settings.dart';
 
 class ExerciseLibrary extends StatefulWidget {
   final Map<String, int> doneCounts;
@@ -49,7 +49,7 @@ class _ExerciseLibraryState extends State<ExerciseLibrary> {
   Widget build(BuildContext context) {
     final filtered = _filtered;
     final theme = Theme.of(context);
-    final scheme = Theme.of(context).colorScheme;
+    final pal = AppTheme.paletteOf(context);
 
     final grouped = <String, List<Exercise>>{};
     for (final ex in filtered) {
@@ -60,23 +60,21 @@ class _ExerciseLibraryState extends State<ExerciseLibrary> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(
-              horizontal: AppTheme.spaceMD),
+          padding: const EdgeInsets.symmetric(horizontal: AppTheme.spaceMD),
           child: TextField(
             controller: _searchController,
-            cursorColor: scheme.primary,
+            cursorColor: pal.accentText,
             decoration: InputDecoration(
               hintText: 'Search ${ExerciseCatalog.all.length} exercises...',
-              hintStyle: TextStyle(color: scheme.onSurfaceVariant),
               prefixIcon: Icon(
                 Icons.search_rounded,
-                color: scheme.onSurfaceVariant,
+                color: pal.textMuted,
               ),
               suffixIcon: _searchController.text.isNotEmpty
                   ? IconButton(
                       icon: Icon(
                         Icons.clear_rounded,
-                        color: scheme.onSurfaceVariant,
+                        color: pal.textMuted,
                       ),
                       onPressed: () {
                         _searchController.clear();
@@ -84,73 +82,69 @@ class _ExerciseLibraryState extends State<ExerciseLibrary> {
                       },
                     )
                   : null,
-              filled: true,
-              fillColor: scheme.surfaceContainerHighest
-                  .withValues(alpha: 0.45),
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: AppTheme.spaceMD,
-                vertical: 13,
-              ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(999),
-                borderSide: BorderSide.none,
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(999),
-                borderSide: BorderSide.none,
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(999),
-                borderSide: BorderSide(
-                  color: scheme.primary,
-                  width: 1.4,
-                ),
+                vertical: 12,
               ),
             ),
             onChanged: (_) => setState(() {}),
           ),
         ),
         const SizedBox(height: AppTheme.spaceSM),
-
         SizedBox(
-          height: 44,
+          height: 38,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(
-                horizontal: AppTheme.spaceMD),
+            padding: const EdgeInsets.symmetric(horizontal: AppTheme.spaceMD),
             itemCount: ExerciseCatalog.muscleGroups.length,
             separatorBuilder: (_, _) => const SizedBox(width: 8),
             itemBuilder: (context, index) {
               final filter = ExerciseCatalog.muscleGroups[index];
               final isSelected = filter == _selectedFilter;
-              final color = filter == 'All'
-                  ? scheme.primary
+              final dotColor = filter == 'All'
+                  ? pal.accentText
                   : ExerciseCatalog.colorFor(filter);
 
-              return FilterChip(
-                label: Text(filter),
-                selected: isSelected,
-                onSelected: (_) {
+              return GestureDetector(
+                onTap: () {
                   HitHaptics.selectionClick();
                   setState(() => _selectedFilter = filter);
                 },
-                labelStyle: TextStyle(
-                  color: isSelected ? AppTheme.ink : color,
-                  fontWeight: isSelected
-                      ? FontWeight.w800
-                      : FontWeight.w600,
-                  fontSize: 12.5,
-                  letterSpacing: 0.2,
-                ),
-                backgroundColor: color.withValues(alpha: 0.10),
-                selectedColor: color,
-                showCheckmark: false,
-                materialTapTargetSize:
-                    MaterialTapTargetSize.shrinkWrap,
-                shape: StadiumBorder(
-                  side: BorderSide(
-                    color: color.withValues(
-                        alpha: isSelected ? 0 : 0.35),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  padding: const EdgeInsets.symmetric(horizontal: 13),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: isSelected ? pal.accent : pal.surfaceAlt,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                      color: isSelected ? Colors.transparent : pal.hairline,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (!isSelected && filter != 'All') ...[
+                        Container(
+                          width: 7,
+                          height: 7,
+                          decoration: BoxDecoration(
+                            color: dotColor,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                      ],
+                      Text(
+                        filter,
+                        style: TextStyle(
+                          color: isSelected ? pal.onAccent : pal.text,
+                          fontWeight:
+                              isSelected ? FontWeight.w700 : FontWeight.w600,
+                          fontSize: 12.5,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               );
@@ -158,31 +152,22 @@ class _ExerciseLibraryState extends State<ExerciseLibrary> {
           ),
         ),
         const SizedBox(height: AppTheme.spaceSM),
-
         if (filtered.isEmpty)
           Padding(
             padding: const EdgeInsets.all(AppTheme.spaceXL),
             child: Center(
               child: Column(
                 children: [
-                  Container(
-                    width: 56,
-                    height: 56,
-                    decoration: BoxDecoration(
-                      color: AppTheme.lime.withValues(alpha: 0.12),
-                      shape: BoxShape.circle,
-                    ),
-                    child:       Icon(
-                      Icons.search_off_rounded,
-                      size: 26,
-                      color: AppTheme.lime,
-                    ),
+                  Icon(
+                    Icons.search_off_rounded,
+                    size: 28,
+                    color: pal.textMuted,
                   ),
-                  const SizedBox(height: AppTheme.spaceMD),
+                  const SizedBox(height: AppTheme.spaceSM),
                   Text(
-                    'No exercises found',
+                    'No exercises match "${_searchController.text}"',
                     style: theme.textTheme.bodyMedium?.copyWith(
-                      color: scheme.onSurfaceVariant,
+                      color: pal.textMuted,
                     ),
                   ),
                 ],
@@ -190,45 +175,62 @@ class _ExerciseLibraryState extends State<ExerciseLibrary> {
             ),
           )
         else
-          ...grouped.entries.expand((entry) => [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppTheme.spaceLG,
-                    AppTheme.spaceSM,
-                    AppTheme.spaceLG,
-                    AppTheme.spaceXS,
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 4,
-                        height: 14,
-                        decoration: BoxDecoration(
-                          color: ExerciseCatalog.colorFor(entry.key),
-                          borderRadius: BorderRadius.circular(2),
-                        ),
+          Builder(
+            builder: (context) {
+              final rows = <Object>[];
+              for (final entry in grouped.entries) {
+                rows.add((entry.key, entry.value.length));
+                rows.addAll(entry.value);
+              }
+              return ListView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                padding: EdgeInsets.zero,
+                itemCount: rows.length,
+                itemBuilder: (context, index) {
+                  final item = rows[index];
+                  if (item is (String, int)) {
+                    return Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppTheme.spaceLG,
+                        AppTheme.spaceMD,
+                        AppTheme.spaceLG,
+                        AppTheme.spaceXS,
                       ),
-                      const SizedBox(width: 8),
-                      Text(
-                        '${entry.key.toUpperCase()} • ${entry.value.length}',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 2.5,
-                          color: AppTheme.textMuted,
-                        ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 4,
+                            height: 12,
+                            decoration: BoxDecoration(
+                              color: ExerciseCatalog.colorFor(item.$1),
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            '${item.$1.toUpperCase()} · ${item.$2}',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 1.4,
+                              color: pal.textMuted,
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                ),
-                ...entry.value.map(
-                  (ex) => ExerciseTile(
+                    );
+                  }
+                  final ex = item as Exercise;
+                  return ExerciseTile(
                     exercise: ex,
                     doneCount: widget.doneCounts[ex.name] ?? 0,
                     onTap: () => widget.onSelect(ex),
-                  ),
-                ),
-              ]),
+                  );
+                },
+              );
+            },
+          ),
       ],
     );
   }

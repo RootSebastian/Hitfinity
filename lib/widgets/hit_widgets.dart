@@ -2,8 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../theme/app_theme.dart';
 import '../services/hit_settings.dart';
+import '../theme/app_theme.dart';
 
 class GreetingHeader extends StatelessWidget {
   const GreetingHeader({
@@ -16,14 +16,13 @@ class GreetingHeader extends StatelessWidget {
 
   final String? name;
   final String? subtitle;
-
   final String? initials;
-
   final VoidCallback? onSettingsTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final pal = AppTheme.paletteOf(context);
 
     final hour = DateTime.now().hour;
     final salutation = hour < 12
@@ -49,69 +48,68 @@ class GreetingHeader extends StatelessWidget {
       child: Row(
         children: [
           Container(
-            width: 46,
-            height: 46,
-            decoration:       BoxDecoration(
-              gradient: AppTheme.limeMint,
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: AppTheme.lime.withValues(alpha: 0.22),
-                  blurRadius: 10,
-                  offset: Offset(0, 4),
-                ),
-              ],
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: pal.surfaceAlt,
+              borderRadius: BorderRadius.circular(AppTheme.radiusMD),
+              border: Border.all(color: pal.hairline),
             ),
             child: Center(
               child: letter == null
-                  ?       Icon(
-                      Icons.person_rounded,
-                      size: 24,
-                      color: AppTheme.ink,
+                  ? Icon(
+                      Icons.bolt_rounded,
+                      size: 21,
+                      color: pal.accentText,
                     )
                   : Text(
                       letter,
-                      style:       TextStyle(
-                        fontSize: 18,
+                      style: TextStyle(
+                        fontSize: 16,
                         fontWeight: FontWeight.w800,
-                        color: AppTheme.ink,
-                        letterSpacing: -0.5,
+                        color: pal.accentText,
+                        letterSpacing: -0.4,
                       ),
                     ),
             ),
           ),
-          const SizedBox(width: AppTheme.spaceSM + 2),
+          const SizedBox(width: AppTheme.spaceSM),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '$salutation$who 👋',
+                  '$salutation$who',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleLarge
-                      ?.copyWith(fontWeight: FontWeight.w700),
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.4,
+                    color: pal.text,
+                  ),
                 ),
                 if (subtitle != null) ...[
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 1),
                   Text(
                     subtitle!,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+                      color: pal.textMuted,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ],
               ],
             ),
           ),
-          const SizedBox(width: AppTheme.spaceSM),
-          _HeaderBubble(
-            icon: Icons.settings_rounded,
-            showDot: false,
-            onTap: onSettingsTap,
-          ),
+          if (onSettingsTap != null) ...[
+            const SizedBox(width: AppTheme.spaceSM),
+            _HeaderBubble(
+              icon: Icons.tune_rounded,
+              onTap: onSettingsTap,
+            ),
+          ],
         ],
       ),
     );
@@ -121,214 +119,190 @@ class GreetingHeader extends StatelessWidget {
 class _HeaderBubble extends StatelessWidget {
   const _HeaderBubble({
     required this.icon,
-    this.showDot = false,
     this.onTap,
   });
 
   final IconData icon;
-  final bool showDot;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
+    final pal = AppTheme.paletteOf(context);
     return Material(
-      color: Colors.transparent,
+      color: pal.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppTheme.radiusMD),
+        side: BorderSide(color: pal.hairline),
+      ),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
-        borderRadius: BorderRadius.circular(999),
         onTap: onTap,
-        child: Container(
+        child: SizedBox(
           width: 42,
           height: 42,
-          decoration: BoxDecoration(
-            color: AppTheme.surfaceAlt,
-            shape: BoxShape.circle,
-            border: Border.all(color: AppTheme.hairlineDark),
-          ),
-          child: Stack(
-            children: [
-              Center(
-                child: Icon(icon, size: 20, color: AppTheme.textMuted),
-              ),
-              if (showDot)
-                Positioned(
-                  top: 10,
-                  right: 10,
-                  child: Container(
-                    width: 7,
-                    height: 7,
-                    decoration: BoxDecoration(
-                      color: AppTheme.coral,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: AppTheme.surfaceAlt,
-                        width: 1.5,
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
+          child: Icon(icon, size: 19, color: pal.textMuted),
         ),
       ),
     );
   }
 }
 
+/// Editorial focus/target progress banner — clean surface with subtle
+/// accent framing and segmented or linear progress.
 class ChallengeBanner extends StatelessWidget {
   const ChallengeBanner({
     super.key,
-    this.eyebrow = 'NEW CHALLENGE',
-    this.title = '2 Weeks of Energy',
+    this.eyebrow = 'WEEKLY TARGET',
+    this.title = 'Stay consistent',
     this.subtitle,
-    this.cta = 'START',
+    this.cta = 'TRAIN',
     this.progress,
+    this.completedSegments,
+    this.totalSegments,
     this.onTap,
   });
 
   final String eyebrow;
   final String title;
-
   final String? subtitle;
-
   final String cta;
-
   final double? progress;
-
+  final int? completedSegments;
+  final int? totalSegments;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
+    final pal = AppTheme.paletteOf(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final clamped = progress?.clamp(0.0, 1.0);
+    final segTotal = totalSegments;
+    final segDone = completedSegments;
 
-    return Container(
-      decoration: BoxDecoration(
-        gradient: AppTheme.limeMint,
+    return Material(
+      color: pal.surface,
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppTheme.radiusXL),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.lime.withValues(alpha: 0.25),
-            blurRadius: 14,
-            offset: Offset(0, 6),
-          ),
-        ],
+        side: BorderSide(
+          color: pal.accentText.withValues(alpha: isDark ? 0.28 : 0.34),
+        ),
       ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(AppTheme.radiusXL),
-          onTap: onTap == null
-              ? null
-              : () {
-                  HitHaptics.mediumImpact();
-                  onTap!();
-                },
-          child: Padding(
-            padding: const EdgeInsets.all(AppTheme.spaceMD),
-            child: Row(
-              children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: AppTheme.ink.withValues(alpha: 0.85),
-                    shape: BoxShape.circle,
-                  ),
-                  child:       Icon(
-                    Icons.emoji_events_rounded,
-                    size: 22,
-                    color: AppTheme.lime,
-                  ),
-                ),
-                const SizedBox(width: AppTheme.spaceSM + 2),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        eyebrow,
-                        style: TextStyle(
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 2,
-                          color: AppTheme.ink.withValues(alpha: 0.62),
-                        ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap == null
+            ? null
+            : () {
+                HitHaptics.mediumImpact();
+                onTap!();
+              },
+        child: Padding(
+          padding: const EdgeInsets.all(AppTheme.spaceMD),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: pal.accent.withValues(alpha: isDark ? 0.14 : 0.24),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      eyebrow,
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.2,
+                        color: pal.accentText,
                       ),
-                      const SizedBox(height: 3),
-                      Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style:       TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -0.3,
-                          color: AppTheme.ink,
-                          height: 1.1,
-                        ),
+                    ),
+                  ),
+                  const Spacer(),
+                  if (onTap != null)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
                       ),
-                      if (subtitle != null) ...[
-                        const SizedBox(height: 4),
-                        Text(
-                          subtitle!,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w600,
-                            color: AppTheme.ink.withValues(alpha: 0.74),
-                          ),
-                        ),
-                      ],
-                      if (clamped != null) ...[
-                        const SizedBox(height: 7),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(999),
-                          child: SizedBox(
-                            width: double.infinity,
-                            height: 5,
-                            child: Container(
-                              color: AppTheme.ink.withValues(alpha: 0.22),
-                              child: FractionallySizedBox(
-                                alignment: Alignment.centerLeft,
-                                widthFactor:
-                                    clamped == 0 ? 0.02 : clamped,
-                                child: Container(
-                                  decoration: BoxDecoration(
-                                    color: AppTheme.ink.withValues(alpha: 0.82),
-                                    borderRadius:
-                                        BorderRadius.circular(999),
-                                  ),
-                                ),
-                              ),
+                      decoration: BoxDecoration(
+                        color: pal.accent,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            cta,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.4,
+                              color: pal.onAccent,
                             ),
                           ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                const SizedBox(width: AppTheme.spaceSM),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 18,
-                    vertical: 10,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppTheme.ink,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    cta,
-                    style:       TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1.2,
-                      color: AppTheme.lime,
+                          const SizedBox(width: 4),
+                          Icon(
+                            Icons.arrow_forward_rounded,
+                            size: 13,
+                            color: pal.onAccent,
+                          ),
+                        ],
+                      ),
                     ),
+                ],
+              ),
+              const SizedBox(height: AppTheme.spaceSM),
+              Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 19,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.5,
+                  color: pal.text,
+                ),
+              ),
+              if (subtitle != null) ...[
+                const SizedBox(height: 3),
+                Text(
+                  subtitle!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w500,
+                    color: pal.textMuted,
                   ),
                 ),
               ],
-            ),
+              if (segTotal != null && segTotal > 0 && segDone != null) ...[
+                const SizedBox(height: AppTheme.spaceSM),
+                Row(
+                  children: [
+                    for (var i = 0; i < segTotal; i++) ...[
+                      if (i > 0) const SizedBox(width: 4),
+                      Expanded(
+                        child: Container(
+                          height: 6,
+                          decoration: BoxDecoration(
+                            color: i < segDone ? pal.accent : pal.track,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ] else if (clamped != null) ...[
+                const SizedBox(height: AppTheme.spaceSM),
+                GradientBar(progress: clamped, height: 6),
+              ],
+            ],
           ),
         ),
       ),
@@ -347,13 +321,9 @@ class WeekStrip extends StatelessWidget {
   });
 
   final DateTime weekStart;
-
   final DateTime? today;
-
   final Set<int> markedDays;
-
   final int? selectedDay;
-
   final ValueChanged<int>? onDayTap;
 
   static const _letters = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
@@ -376,6 +346,7 @@ class WeekStrip extends StatelessWidget {
   }
 
   Widget _dayChip(BuildContext context, int i, DateTime now) {
+    final pal = AppTheme.paletteOf(context);
     final date = DateTime(weekStart.year, weekStart.month, weekStart.day + i);
     final isToday = date.year == now.year &&
         date.month == now.month &&
@@ -385,6 +356,7 @@ class WeekStrip extends StatelessWidget {
         : (isToday &&
             !now.isBefore(date) &&
             now.isBefore(date.add(const Duration(days: 1))));
+    final marked = markedDays.contains(i);
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -399,59 +371,50 @@ class WeekStrip extends StatelessWidget {
           Text(
             _letters[i],
             style: TextStyle(
-              fontSize: 10,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 1,
-              color: isToday ? AppTheme.lime : AppTheme.textMuted,
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700,
+              color: isToday ? pal.accentText : pal.textMuted,
             ),
           ),
-          const SizedBox(height: AppTheme.space2XS + 2),
+          const SizedBox(height: AppTheme.space2XS),
           AnimatedContainer(
-            duration: const Duration(milliseconds: 220),
+            duration: const Duration(milliseconds: 200),
             curve: Curves.easeOutCubic,
-            width: 40,
-            height: 40,
+            width: 38,
+            height: 38,
             decoration: BoxDecoration(
-              color: isSelected ? AppTheme.lime : AppTheme.surfaceAlt,
-              shape: BoxShape.circle,
+              color: isSelected ? pal.accent : pal.surface,
+              borderRadius: BorderRadius.circular(AppTheme.radiusMD),
               border: Border.all(
                 color: isSelected
-                    ? AppTheme.limeSoft
-                    : AppTheme.hairlineDark,
-                width: 1.5,
+                    ? Colors.transparent
+                    : (isToday
+                        ? pal.accentText.withValues(alpha: 0.5)
+                        : pal.hairline),
+                width: 1,
               ),
-              boxShadow: isSelected
-                  ? [
-                      BoxShadow(
-                        color: AppTheme.lime.withValues(alpha: 0.25),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
-                      ),
-                    ]
-                  : null,
             ),
             child: Center(
               child: Text(
                 '${date.day}',
                 style: TextStyle(
-                  fontSize: 14,
+                  fontSize: 13.5,
                   fontWeight: FontWeight.w700,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                   color: isSelected
-                      ? AppTheme.ink
-                      : (isToday ? AppTheme.lime : AppTheme.textMuted),
+                      ? pal.onAccent
+                      : (isToday ? pal.accentText : pal.text),
                 ),
               ),
             ),
           ),
-          const SizedBox(height: AppTheme.space2XS + 2),
+          const SizedBox(height: 5),
           Container(
             width: 5,
             height: 5,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: markedDays.contains(i)
-                  ? AppTheme.lime
-                  : Colors.transparent,
+              color: marked ? pal.accentText : Colors.transparent,
             ),
           ),
         ],
@@ -476,6 +439,7 @@ class HitChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final pal = AppTheme.paletteOf(context);
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -487,16 +451,16 @@ class HitChip extends StatelessWidget {
                 onTap!();
               },
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
+          duration: const Duration(milliseconds: 200),
           curve: Curves.easeOutCubic,
           height: 38,
           alignment: Alignment.center,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 15),
           decoration: BoxDecoration(
-            color: selected ? AppTheme.lime : AppTheme.surfaceAlt,
+            color: selected ? pal.accent : pal.surfaceAlt,
             borderRadius: BorderRadius.circular(999),
             border: Border.all(
-              color: selected ? Colors.transparent : AppTheme.hairlineDark,
+              color: selected ? Colors.transparent : pal.hairline,
             ),
           ),
           child: Row(
@@ -505,18 +469,18 @@ class HitChip extends StatelessWidget {
               if (icon != null) ...[
                 Icon(
                   icon,
-                  size: 17,
-                  color: selected ? AppTheme.ink : AppTheme.textMuted,
+                  size: 16,
+                  color: selected ? pal.onAccent : pal.textMuted,
                 ),
-                const SizedBox(width: 7),
+                const SizedBox(width: 6),
               ],
               Text(
                 label,
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: 12.5,
                   fontWeight: FontWeight.w700,
-                  letterSpacing: 0.4,
-                  color: selected ? AppTheme.ink : AppTheme.textMuted,
+                  letterSpacing: 0.2,
+                  color: selected ? pal.onAccent : pal.text,
                 ),
               ),
             ],
@@ -537,56 +501,56 @@ class StatTile extends StatelessWidget {
   });
 
   final IconData icon;
-
   final String value;
   final String label;
-
   final Color? color;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final c = color ?? AppTheme.lime;
+    final pal = AppTheme.paletteOf(context);
+    final c = color ?? pal.accentText;
+
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
       decoration: BoxDecoration(
-        color: AppTheme.surfaceAlt,
-        borderRadius: BorderRadius.circular(AppTheme.radiusXL - 4),
-        border: Border.all(color: AppTheme.hairlineDark),
+        color: pal.surface,
+        borderRadius: BorderRadius.circular(AppTheme.radiusLG),
+        border: Border.all(color: pal.hairline),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: c.withValues(alpha: 0.14),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, size: 18, color: c),
+          Row(
+            children: [
+              Icon(icon, size: 15, color: c),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.8,
+                    color: pal.textMuted,
+                  ),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: AppTheme.spaceSM),
+          const SizedBox(height: 8),
           Text(
             value,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: theme.textTheme.titleLarge?.copyWith(
               fontWeight: FontWeight.w800,
-              fontSize: 19,
+              fontSize: 20,
+              color: pal.text,
+              letterSpacing: -0.5,
               fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
-          const SizedBox(height: 3),
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 10.5,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1.2,
-              color: AppTheme.textMuted,
             ),
           ),
         ],
@@ -609,13 +573,14 @@ class SegmentSwitch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final pal = AppTheme.paletteOf(context);
     return Container(
-      height: 46,
+      height: 44,
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: AppTheme.track,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: AppTheme.hairlineDark),
+        color: pal.surfaceAlt,
+        borderRadius: BorderRadius.circular(AppTheme.radiusMD),
+        border: Border.all(color: pal.hairline),
       ),
       child: Row(
         children: [
@@ -624,31 +589,29 @@ class SegmentSwitch extends StatelessWidget {
               child: Material(
                 color: Colors.transparent,
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(999),
+                  borderRadius: BorderRadius.circular(AppTheme.radiusSM),
                   onTap: () {
                     HitHaptics.selectionClick();
                     onChanged(i);
                   },
                   child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 220),
+                    duration: const Duration(milliseconds: 200),
                     curve: Curves.easeOutCubic,
-                    height: 38,
+                    height: 36,
                     decoration: BoxDecoration(
-                      color: i == index ? AppTheme.lime : Colors.transparent,
-                      borderRadius: BorderRadius.circular(999),
+                      color: i == index ? pal.accent : Colors.transparent,
+                      borderRadius: BorderRadius.circular(AppTheme.radiusSM),
                     ),
                     child: Center(
                       child: Text(
-                        options[i].toUpperCase(),
+                        options[i],
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 1.4,
-                          color: i == index
-                              ? AppTheme.ink
-                              : AppTheme.textMuted,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.1,
+                          color: i == index ? pal.onAccent : pal.textMuted,
                         ),
                       ),
                     ),
@@ -673,7 +636,6 @@ class GradientBar extends StatelessWidget {
   });
 
   final double progress;
-
   final Gradient? gradient;
   final List<Color>? colors;
   final double height;
@@ -681,8 +643,12 @@ class GradientBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final pal = AppTheme.paletteOf(context);
     final clamped = progress.clamp(0.0, 1.0);
-    final fill = gradient ?? LinearGradient(colors: colors ?? AppTheme.heroGradient.colors);
+    final fill = gradient ??
+        (colors != null
+            ? LinearGradient(colors: colors!)
+            : LinearGradient(colors: [pal.accent, pal.mint]));
 
     return SizedBox(
       width: double.infinity,
@@ -690,7 +656,7 @@ class GradientBar extends StatelessWidget {
       child: ClipRRect(
         borderRadius: BorderRadius.circular(999),
         child: Container(
-          color: trackColor ?? AppTheme.track,
+          color: trackColor ?? pal.track,
           child: clamped <= 0
               ? null
               : FractionallySizedBox(
@@ -722,14 +688,16 @@ class GlowRing extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final pal = AppTheme.paletteOf(context);
     return SizedBox(
       width: size,
       height: size,
       child: CustomPaint(
-        painter: _GlowRingPainter(
+        painter: _RingPainter(
           progress.clamp(0.0, 1.0),
           strokeWidth,
-          AppTheme.heroGradient.colors,
+          pal.track,
+          [pal.accent, pal.mint],
         ),
         child: child == null ? null : Center(child: child),
       ),
@@ -737,12 +705,12 @@ class GlowRing extends StatelessWidget {
   }
 }
 
-class _GlowRingPainter extends CustomPainter {
-  _GlowRingPainter(this.progress, this.strokeWidth, this.colors);
+class _RingPainter extends CustomPainter {
+  _RingPainter(this.progress, this.strokeWidth, this.trackColor, this.colors);
 
   final double progress;
   final double strokeWidth;
-
+  final Color trackColor;
   final List<Color> colors;
 
   @override
@@ -755,23 +723,13 @@ class _GlowRingPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = strokeWidth
       ..strokeCap = StrokeCap.round
-      ..color = AppTheme.track;
+      ..color = trackColor;
 
     canvas.drawArc(arcRect, 0, math.pi * 2, false, track);
 
     if (progress <= 0) return;
 
     final sweep = math.pi * 2 * progress;
-
-    final glow = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeWidth + 5
-      ..strokeCap = StrokeCap.round
-      ..color = colors.first.withValues(alpha: 0.16)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5);
-
-    canvas.drawArc(arcRect, start, sweep, false, glow);
-
     final arc = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = strokeWidth
@@ -779,7 +737,7 @@ class _GlowRingPainter extends CustomPainter {
       ..shader = SweepGradient(
         startAngle: start,
         endAngle: start + sweep,
-        colors:       AppTheme.heroGradient.colors,
+        colors: colors,
       ).createShader(rect);
 
     canvas.drawArc(arcRect, start, sweep, false, arc);
@@ -794,9 +752,10 @@ class _GlowRingPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_GlowRingPainter old) =>
+  bool shouldRepaint(_RingPainter old) =>
       old.progress != progress ||
       old.strokeWidth != strokeWidth ||
+      old.trackColor != trackColor ||
       !_sameColors(old.colors);
 }
 
@@ -808,10 +767,11 @@ class SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final pal = AppTheme.paletteOf(context);
     return Padding(
       padding: const EdgeInsets.only(
         top: AppTheme.spaceXL,
-        bottom: AppTheme.spaceMD,
+        bottom: AppTheme.spaceSM,
       ),
       child: Row(
         children: [
@@ -819,17 +779,14 @@ class SectionHeader extends StatelessWidget {
             label,
             style: TextStyle(
               fontSize: 11,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 2.5,
-              color: AppTheme.textMuted,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.4,
+              color: pal.textMuted,
             ),
           ),
           const SizedBox(width: AppTheme.spaceMD),
           Expanded(
-            child: Container(
-              height: 1,
-              color: AppTheme.hairlineDark,
-            ),
+            child: Container(height: 1, color: pal.hairline),
           ),
           if (trailing != null) ...[
             const SizedBox(width: AppTheme.spaceSM),
@@ -845,21 +802,21 @@ class ScreenTitle extends StatelessWidget {
   const ScreenTitle(this.title, {super.key, this.subtitle, this.trailing});
 
   final String title;
-
   final String? subtitle;
   final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
+    final pal = AppTheme.paletteOf(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppTheme.spaceLG,
         AppTheme.spaceMD,
         AppTheme.spaceLG,
-        AppTheme.space2XS,
+        AppTheme.spaceXS,
       ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Expanded(
             child: Column(
@@ -868,21 +825,21 @@ class ScreenTitle extends StatelessWidget {
                 Text(
                   title,
                   style: TextStyle(
-                    fontSize: 26,
-                    fontWeight: FontWeight.w800,
+                    fontSize: 28,
+                    fontWeight: FontWeight.w700,
                     letterSpacing: -0.8,
-                    color: AppTheme.text,
+                    color: pal.text,
                   ),
                 ),
                 if (subtitle != null) ...[
-                  const SizedBox(height: 3),
+                  const SizedBox(height: 2),
                   Text(
                     subtitle!,
                     style: TextStyle(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 2.2,
-                      color: AppTheme.textMuted,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.8,
+                      color: pal.textMuted,
                     ),
                   ),
                 ],
@@ -897,12 +854,15 @@ class ScreenTitle extends StatelessWidget {
 }
 
 class HitNavItem {
-  const HitNavItem(this.icon, this.label);
+  const HitNavItem(this.icon, this.label, {this.activeIcon});
 
   final IconData icon;
+  final IconData? activeIcon;
   final String label;
 }
 
+/// Floating pill bottom navigation bar with an elevated center hub
+/// slot and theme-adaptive Light/Dark/AMOLED surfaces.
 class HitBottomNav extends StatelessWidget {
   const HitBottomNav({
     super.key,
@@ -919,50 +879,48 @@ class HitBottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final pal = AppTheme.paletteOf(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
+      padding: EdgeInsets.fromLTRB(
         AppTheme.spaceMD,
-        6,
+        0,
         AppTheme.spaceMD,
-        AppTheme.spaceMD,
+        bottomInset > 0 ? bottomInset + 2 : 12,
       ),
       child: Container(
-        height: 66,
         decoration: BoxDecoration(
-          color: AppTheme.canvasDeep.withValues(alpha: 0.92),
-          borderRadius: BorderRadius.circular(999),
+          color: pal.surface.withValues(alpha: isDark ? 0.94 : 0.97),
+          borderRadius: BorderRadius.circular(28),
+          border: Border.all(color: pal.hairline, width: 1),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.3),
-              blurRadius: 12,
-              offset: const Offset(0, 6),
+              color: Colors.black.withValues(alpha: isDark ? 0.45 : 0.10),
+              blurRadius: 24,
+              offset: const Offset(0, 8),
             ),
           ],
         ),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppTheme.spaceXS,
+          vertical: 6,
+        ),
         child: Row(
           children: [
-            for (var i = 0; i < items.length; i++) ...[
-              if (i > 0) const SizedBox(width: 4),
-              if (centerIndex == i)
-                _CenterFab(
+            for (var i = 0; i < items.length; i++)
+              Expanded(
+                child: _NavTab(
                   item: items[i],
+                  active: selectedIndex == i,
+                  isCenter: centerIndex == i,
                   onTap: () {
-                    HitHaptics.mediumImpact();
+                    HitHaptics.selectionClick();
                     onChanged(i);
                   },
-                )
-              else
-                Expanded(
-                  child: _NavTab(
-                    item: items[i],
-                    active: selectedIndex == i,
-                    onTap: () {
-                      HitHaptics.selectionClick();
-                      onChanged(i);
-                    },
-                  ),
                 ),
-            ],
+              ),
           ],
         ),
       ),
@@ -975,86 +933,88 @@ class _NavTab extends StatelessWidget {
     required this.item,
     required this.active,
     required this.onTap,
+    this.isCenter = false,
   });
 
   final HitNavItem item;
   final bool active;
   final VoidCallback onTap;
+  final bool isCenter;
 
   @override
   Widget build(BuildContext context) {
-    final color = active ? AppTheme.lime : AppTheme.textMuted;
+    final pal = AppTheme.paletteOf(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final fg = isCenter && active
+        ? pal.onAccent
+        : (active ? pal.accentText : pal.textMuted);
+
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(22),
         onTap: onTap,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(item.icon, size: 22, color: color),
-            const SizedBox(height: 4),
-            Text(
-              item.label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w700,
-                color: color,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeOutCubic,
+                width: active && !isCenter ? 16 : 0,
+                height: 2.5,
+                margin: const EdgeInsets.only(bottom: 3),
+                decoration: BoxDecoration(
+                  color: active && !isCenter
+                      ? pal.accentText
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(999),
+                ),
               ),
-            ),
-            const SizedBox(height: 4),
-            Container(
-              width: 4,
-              height: 4,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: active ? AppTheme.lime : Colors.transparent,
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeOutCubic,
+                padding: EdgeInsets.symmetric(
+                  horizontal: MediaQuery.sizeOf(context).width < 360
+                      ? (isCenter ? 11 : 8)
+                      : (isCenter ? 16 : 12),
+                  vertical: isCenter ? 6 : 4,
+                ),
+                decoration: BoxDecoration(
+                  color: isCenter
+                      ? (active
+                          ? pal.accent
+                          : pal.accent.withValues(alpha: isDark ? 0.14 : 0.18))
+                      : (active
+                          ? pal.accent.withValues(alpha: isDark ? 0.14 : 0.24)
+                          : Colors.transparent),
+                  borderRadius: BorderRadius.circular(999),
+                  border: isCenter && !active
+                      ? Border.all(
+                          color: pal.accent.withValues(alpha: 0.35),
+                          width: 1,
+                        )
+                      : null,
+                ),
+                child: Icon(
+                  active ? (item.activeIcon ?? item.icon) : item.icon,
+                  size: isCenter ? 21 : 19,
+                  color: fg,
+                ),
               ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _CenterFab extends StatelessWidget {
-  const _CenterFab({required this.item, required this.onTap});
-
-  final HitNavItem item;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Transform.translate(
-      offset: const Offset(0, -18),
-      child: Container(
-        width: 56,
-        height: 56,
-        decoration: BoxDecoration(
-          color: AppTheme.lime,
-          shape: BoxShape.circle,
-          boxShadow: [
-            BoxShadow(
-              color: AppTheme.lime.withValues(alpha: 0.4),
-              blurRadius: 18,
-              offset: const Offset(0, 6),
-            ),
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.3),
-              blurRadius: 8,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            customBorder: const CircleBorder(),
-            onTap: onTap,
-            child: Icon(item.icon, size: 26, color: AppTheme.ink),
+              const SizedBox(height: 2),
+              Text(
+                item.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                  color: active ? pal.text : pal.textMuted,
+                ),
+              ),
+            ],
           ),
         ),
       ),

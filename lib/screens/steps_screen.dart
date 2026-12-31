@@ -1,17 +1,21 @@
 import 'dart:async';
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:pedometer/pedometer.dart';
 import 'package:permission_handler/permission_handler.dart';
+
 import '../database/app_database.dart';
 import '../database/database_provider.dart';
 import '../models/walk_models.dart';
+import '../services/hit_settings.dart';
+import '../services/step_tracker.dart';
 import '../theme/app_theme.dart';
+import '../theme/aurora_background.dart';
 import '../theme/glass_card.dart';
 import '../widgets/hit_widgets.dart';
+import 'marathon_screen.dart';
 import 'walk_screen.dart';
-import '../services/hit_settings.dart';
 
 class StepsScreen extends StatefulWidget {
   const StepsScreen({super.key});
@@ -23,19 +27,7 @@ class StepsScreen extends StatefulWidget {
 class _StepsScreenState extends State<StepsScreen> {
   final NumberFormat _fmtInt = NumberFormat('#,##0');
 
-  StreamSubscription<StepCount>? _stepSubscription;
-  Timer? _sensorTimeout;
-
-  int _baselineBootSteps = 0;
-  String _baselineDay = '';
-  bool _baselineReady = false;
-  int _currentBootSteps = 0;
-  bool _awaitingFirstEvent = true;
-
-  bool _sensorAvailable = true;
-  bool _permissionPermanentlyDenied = false;
-  String? _sensorError;
-
+  int _tab = 0;
   List<WalkSession> _walks = [];
   StreamSubscription<List<WalkSessionRow>>? _walksSub;
   int _stepGoal = 8000;
@@ -45,8 +37,7 @@ class _StepsScreenState extends State<StepsScreen> {
   void initState() {
     super.initState();
 
-    _walksSub =
-        DatabaseProvider.instance.watchAllWalks().listen((rows) {
+    _walksSub = DatabaseProvider.instance.watchAllWalks().listen((rows) {
       if (mounted) {
         setState(() => _walks = rows.map(_toModel).toList());
       }
@@ -55,162 +46,42 @@ class _StepsScreenState extends State<StepsScreen> {
       if (mounted) setState(() => _stepGoal = goal);
     });
 
-    _initPedometer();
+    StepTracker.I.ensureStarted();
+    StepTracker.I.addListener(_onTrackerUpdate);
+  }
+
+  void _onTrackerUpdate() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
-    _stepSubscription?.cancel();
-    _sensorTimeout?.cancel();
+    StepTracker.I.removeListener(_onTrackerUpdate);
     _walksSub?.cancel();
     _goalSub?.cancel();
     super.dispose();
-  }
-
-  String _dayKey(DateTime d) =>
-      '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
-
-  Future<void> _initPedometer() async {
-    if (!mounted) return;
-    setState(() {
-      _sensorAvailable = true;
-      _sensorError = null;
-      _permissionPermanentlyDenied = false;
-      _awaitingFirstEvent = true;
-    });
-
-    if (!Platform.isAndroid && !Platform.isIOS) {
-      setState(() {
-        _sensorAvailable = false;
-        _sensorError =
-            'Step sensor not available on this platform.\n'
-            'Use your Android phone for automatic counting — '
-            'or log treadmill walks, which count everywhere.';
-      });
-      return;
-    }
-
-    if (Platform.isAndroid) {
-      var status = await Permission.activityRecognition.status;
-      if (!status.isGranted) {
-        status = await Permission.activityRecognition.request();
-      }
-      if (!status.isGranted) {
-        if (!mounted) return;
-        setState(() {
-          _sensorAvailable = false;
-          _permissionPermanentlyDenied = status.isPermanentlyDenied;
-          _sensorError = _permissionPermanentlyDenied
-              ? 'Step counting was permanently denied.\n'
-                  'Enable "Physical activity" for PulseTrack in '
-                  'Settings, then tap Try again.'
-              : 'PulseTrack needs the "Physical activity" '
-                  'permission to count your steps.';
-        });
-        return;
-      }
-    }
-
-    _sensorTimeout?.cancel();
-    _sensorTimeout = Timer(const Duration(seconds: 6), () {
-      if (mounted && _awaitingFirstEvent) {
-        setState(() {
-          _sensorAvailable = false;
-          _sensorError =
-              'The step sensor isn\'t responding on this device.\n'
-              'You can still track walks with GPS — steps are '
-              'estimated from distance.';
-        });
-      }
-    });
-
-    _stepSubscription?.cancel();
-    _stepSubscription = Pedometer.stepCountStream.listen(
-      _onStepEvent,
-      onError: (error) {
-        _cancelWatchdog();
-        if (!mounted) return;
-        setState(() {
-          _sensorAvailable = false;
-          _sensorError = 'Step sensor error.\n'
-              'GPS walks still count steps from distance.';
-        });
-      },
-    );
-  }
-
-  void _cancelWatchdog() {
-    _sensorTimeout?.cancel();
-    _sensorTimeout = null;
-  }
-
-  Future<void> _onStepEvent(StepCount event) async {
-    _awaitingFirstEvent = false;
-    _cancelWatchdog();
-
-    _currentBootSteps = event.steps;
-    final today = DateTime.now();
-    final todayKey = _dayKey(today);
-
-    if (!_baselineReady) {
-      final stored =
-          await DatabaseProvider.instance.getStepBaseline();
-
-      final needsReset = stored == null ||
-          stored.day != todayKey ||
-          event.steps < stored.bootSteps;
-
-      if (needsReset) {
-        _baselineDay = todayKey;
-        _baselineBootSteps = event.steps;
-        await DatabaseProvider.instance
-            .setStepBaseline(today, event.steps);
-      } else {
-        _baselineDay = stored.day;
-        _baselineBootSteps = stored.bootSteps;
-      }
-      _baselineReady = true;
-    } else if (_baselineDay != todayKey) {
-      _baselineDay = todayKey;
-      _baselineBootSteps = event.steps;
-      await DatabaseProvider.instance
-          .setStepBaseline(today, event.steps);
-    }
-
-    if (mounted) setState(() {});
-  }
-
-  int get _sensorSteps {
-    if (!_sensorAvailable || !_baselineReady) return 0;
-    return (_currentBootSteps - _baselineBootSteps)
-        .clamp(0, 9999999);
   }
 
   int get _treadmillStepsToday {
     final today = DateTime.now();
     final dayStart = DateTime(today.year, today.month, today.day);
     return _walks
-        .where((w) =>
-            !w.date.isBefore(dayStart) &&
-            w.mode == WalkMode.treadmill)
+        .where(
+          (w) => !w.date.isBefore(dayStart) && w.mode == WalkMode.treadmill,
+        )
         .fold(0, (sum, w) => sum + w.steps);
   }
 
-  int get _todaySteps => _sensorSteps + _treadmillStepsToday;
-
+  int get _todaySteps => StepTracker.I.steps + _treadmillStepsToday;
   double get _todayDistanceMeters => _todaySteps * 0.75;
-
-  double get _progress => _stepGoal > 0
-      ? (_todaySteps / _stepGoal).clamp(0.0, 1.0)
-      : 0.0;
+  double get _progress =>
+      _stepGoal > 0 ? (_todaySteps / _stepGoal).clamp(0.0, 1.0) : 0.0;
 
   WalkSession _toModel(WalkSessionRow row) {
     return WalkSession(
       date: row.startTime,
       duration: Duration(seconds: row.durationSeconds),
-      mode: row.mode == 'treadmill'
-          ? WalkMode.treadmill
-          : WalkMode.gps,
+      mode: row.mode == 'treadmill' ? WalkMode.treadmill : WalkMode.gps,
       distanceMeters: row.distanceMeters,
       steps: row.steps,
       route: AppDatabase.parseRoute(row.routeJson)
@@ -222,90 +93,71 @@ class _StepsScreenState extends State<StepsScreen> {
   Future<void> _showGoalDialog() async {
     var tempGoal = _stepGoal;
 
-    await showDialog(
+    await showDialog<void>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) => AlertDialog(
-          title: const Text('Daily step goal'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                _fmtInt.format(tempGoal),
-                style: TextStyle(
-                  fontSize: 42,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -1,
-                  color: AppTheme.text,
-                  fontFeatures: [
-                    FontFeature.tabularFigures()
+        builder: (dialogContext, setDialogState) {
+          final pal = AppTheme.paletteOf(dialogContext);
+          return AlertDialog(
+            title: const Text('Daily step goal'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  _fmtInt.format(tempGoal),
+                  style: TextStyle(
+                    fontSize: 40,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -1,
+                    color: pal.text,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+                Text(
+                  'steps per day',
+                  style: TextStyle(fontSize: 12, color: pal.textMuted),
+                ),
+                const SizedBox(height: AppTheme.spaceMD),
+                Slider(
+                  value: tempGoal.clamp(1000, 25000).toDouble(),
+                  min: 1000,
+                  max: 25000,
+                  divisions: 48,
+                  label: _fmtInt.format(tempGoal),
+                  onChanged: (v) => setDialogState(() => tempGoal = v.round()),
+                ),
+                const SizedBox(height: AppTheme.spaceSM),
+                Wrap(
+                  spacing: AppTheme.spaceXS,
+                  runSpacing: AppTheme.spaceXS,
+                  alignment: WrapAlignment.center,
+                  children: [
+                    for (final preset in [5000, 8000, 10000, 12000, 15000])
+                      HitChip(
+                        label: '${preset ~/ 1000}k',
+                        selected: tempGoal == preset,
+                        onTap: () => setDialogState(() => tempGoal = preset),
+                      ),
                   ],
                 ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('Cancel'),
               ),
-               Text('steps per day',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: AppTheme.textMuted,
-                  )),
-              const SizedBox(height: AppTheme.spaceMD),
-              Slider(
-                value: tempGoal.clamp(1000, 25000).toDouble(),
-                min: 1000,
-                max: 25000,
-                divisions: 48,
-                activeColor: AppTheme.lime,
-                label: _fmtInt.format(tempGoal),
-                onChanged: (v) =>
-                    setDialogState(() => tempGoal = v.round()),
-              ),
-              const SizedBox(height: AppTheme.spaceSM),
-              Wrap(
-                spacing: AppTheme.spaceXS,
-                runSpacing: AppTheme.spaceXS,
-                alignment: WrapAlignment.center,
-                children: [
-                  for (final preset
-                      in [5000, 8000, 10000, 12000, 15000])
-                    () {
-                      final selected = tempGoal == preset;
-                      return ActionChip(
-                        label: Text('${preset ~/ 1000}k'),
-                        onPressed: () => setDialogState(
-                            () => tempGoal = preset),
-                        backgroundColor: selected
-                            ? AppTheme.lime
-                            : AppTheme.surfaceAlt,
-                        side: const BorderSide(
-                            color: AppTheme.hairlineDark),
-                        labelStyle: TextStyle(
-                          color: selected
-                              ? AppTheme.ink
-                              : AppTheme.textMuted,
-                          fontWeight: selected
-                              ? FontWeight.w800
-                              : FontWeight.w600,
-                        ),
-                      );
-                    }(),
-                ],
+              FilledButton(
+                onPressed: () {
+                  Navigator.pop(dialogContext);
+                  DatabaseProvider.instance
+                      .setSetting('step_goal', tempGoal.toString());
+                },
+                child: const Text('Save goal'),
               ),
             ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () {
-                Navigator.pop(dialogContext);
-                DatabaseProvider.instance
-                    .setSetting('step_goal', tempGoal.toString());
-              },
-              child: const Text('Save goal'),
-            ),
-          ],
-        ),
+          );
+        },
       ),
     );
   }
@@ -313,167 +165,206 @@ class _StepsScreenState extends State<StepsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: ListView(
-          padding: const EdgeInsets.symmetric(
-              horizontal: AppTheme.spaceLG),
-          children: [
-            _buildHero(),
-            if (!_sensorAvailable) ...[
-              const SizedBox(height: AppTheme.spaceMD),
-              _buildSensorCard(),
-            ],
-            const SizedBox(height: AppTheme.spaceLG),
-            _buildStatStrip(),
-            const SizedBox(height: 4),
-             Text(
-              'Counts from the first app open each day · '
-              'treadmill walks add automatically',
-              style: TextStyle(
-                fontSize: 10,
-                color: AppTheme.textMuted,
+      body: AuroraBackground(
+        child: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              ScreenTitle(
+                'Steps',
+                subtitle: DateFormat('EEEE, MMM d')
+                    .format(DateTime.now())
+                    .toUpperCase(),
               ),
-            ),
-            const SizedBox(height: AppTheme.spaceLG),
-            _startWalkButton(),
-            if (_walks.isNotEmpty) ...[
-              const SectionHeader('RECENT WALKS'),
-              ..._buildWalkCards(),
+              const SizedBox(height: AppTheme.spaceXS),
+              Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: AppTheme.spaceLG),
+                child: SegmentSwitch(
+                  options: const ['Today', 'Marathon'],
+                  index: _tab,
+                  onChanged: (i) => setState(() => _tab = i),
+                ),
+              ),
+              const SizedBox(height: AppTheme.spaceXS),
+              Expanded(
+                child: _tab == 0
+                    ? _buildStepsTab(context)
+                    : _buildMarathonTab(context),
+              ),
             ],
-            const SizedBox(height: 140),
-          ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildHero() {
-    final remaining = _stepGoal - _todaySteps;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const SizedBox(height: AppTheme.spaceMD),
-        Text(
-          DateFormat('EEEE, MMM d')
-              .format(DateTime.now())
-              .toUpperCase(),
-          style: TextStyle(
-            fontSize: 10,
-            letterSpacing: 2.5,
-            fontWeight: FontWeight.w700,
-            color: AppTheme.textMuted,
-          ),
-        ),
-        const SizedBox(height: AppTheme.spaceSM),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            TweenAnimationBuilder<double>(
-              tween: Tween<double>(end: _todaySteps.toDouble()),
-              duration: const Duration(milliseconds: 600),
-              curve: Curves.easeOutCubic,
-              builder: (context, value, _) => Text(
-                _fmtInt.format(value.round()),
-                style: TextStyle(
-                  fontSize: 52,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -1.8,
-                  color: AppTheme.text,
-                  fontFeatures: [
-                    FontFeature.tabularFigures()
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Text(
-                '/ ${_fmtInt.format(_stepGoal)}',
-                style: TextStyle(
-                  fontSize: 15,
-                  color: AppTheme.textMuted,
-                  fontFeatures: [
-                    FontFeature.tabularFigures()
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: AppTheme.spaceMD),
-
-        GradientBar(
-          progress: _progress,
-          height: 8,
-          gradient: AppTheme.heroGradient,
-        ),
-
-        const SizedBox(height: AppTheme.spaceSM),
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                _progress >= 1.0
-                    ? 'Goal achieved.'
-                    : '${_fmtInt.format(remaining)} steps to go.',
-                style: TextStyle(
-                  fontSize: 12.5,
-                  color: AppTheme.textMuted,
-                ),
-              ),
-            ),
-            TextButton(
-              onPressed: _showGoalDialog,
-              style: TextButton.styleFrom(
-                visualDensity: VisualDensity.compact,
-                padding: const EdgeInsets.symmetric(
-                    horizontal: 10),
-              ),
-              child:       Text(
-                'CHANGE GOAL',
-                style: TextStyle(
-                  color: AppTheme.lime,
-                  fontSize: 10.5,
-                  letterSpacing: 1,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-          ],
-        ),
+  Widget _buildMarathonTab(BuildContext context) {
+    return ListView(
+      key: const ValueKey('steps-marathon'),
+      padding: const EdgeInsets.fromLTRB(
+        AppTheme.spaceLG,
+        AppTheme.spaceMD,
+        AppTheme.spaceLG,
+        112,
+      ),
+      children: const [
+        MarathonScreen(embedded: true),
       ],
     );
   }
 
-  Widget _buildSensorCard() {
+  Widget _buildStepsTab(BuildContext context) {
+    final pal = AppTheme.paletteOf(context);
+
+    return ListView(
+      key: const ValueKey('steps-today'),
+      padding: const EdgeInsets.fromLTRB(
+        AppTheme.spaceLG,
+        AppTheme.spaceMD,
+        AppTheme.spaceLG,
+        112,
+      ),
+      children: [
+        _buildHeroCard(pal),
+        if (!StepTracker.I.sensorAvailable) ...[
+          const SizedBox(height: AppTheme.spaceMD),
+          _buildSensorCard(pal),
+        ],
+        const SizedBox(height: AppTheme.spaceMD),
+        _buildStatStrip(pal),
+        const SizedBox(height: AppTheme.spaceMD),
+        _startWalkButton(pal),
+        const SizedBox(height: AppTheme.spaceMD),
+        _buildRacePreviewCard(pal),
+        if (_walks.isNotEmpty) ...[
+          const SectionHeader('RECENT WALKS'),
+          ..._buildWalkCards(pal),
+        ] else ...[
+          const SectionHeader('WALKS'),
+          GlassCard(
+            child: Row(
+              children: [
+                Icon(Icons.map_outlined, size: 20, color: pal.textMuted),
+                const SizedBox(width: AppTheme.spaceMD),
+                Expanded(
+                  child: Text(
+                    'No walks logged yet. Start an outdoor GPS walk or log a treadmill session above.',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: pal.textMuted,
+                      height: 1.4,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildHeroCard(HitPalette pal) {
+    final remaining = _stepGoal - _todaySteps;
+
+    return GlassCard(
+      glow: _progress >= 1.0,
+      accentBarColor: pal.mint,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(
+                'DAILY STEPS',
+                style: TextStyle(
+                  fontSize: 10.5,
+                  letterSpacing: 1.4,
+                  fontWeight: FontWeight.w700,
+                  color: pal.textMuted,
+                ),
+              ),
+              const Spacer(),
+              GestureDetector(
+                onTap: _showGoalDialog,
+                child: Text(
+                  'Edit goal',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: pal.accentText,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppTheme.spaceSM),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              TweenAnimationBuilder<double>(
+                tween: Tween<double>(end: _todaySteps.toDouble()),
+                duration: const Duration(milliseconds: 600),
+                curve: Curves.easeOutCubic,
+                builder: (context, value, _) => Text(
+                  _fmtInt.format(value.round()),
+                  style: TextStyle(
+                    fontSize: 46,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -1.6,
+                    color: pal.text,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(
+                  '/ ${_fmtInt.format(_stepGoal)}',
+                  style: TextStyle(
+                    fontSize: 15,
+                    color: pal.textMuted,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppTheme.spaceMD),
+          GradientBar(progress: _progress, height: 7),
+          const SizedBox(height: AppTheme.spaceSM),
+          Text(
+            _progress >= 1.0
+                ? 'Daily goal reached'
+                : '${_fmtInt.format(remaining)} steps remaining',
+            style: TextStyle(
+              fontSize: 12.5,
+              color: _progress >= 1.0 ? pal.mint : pal.textMuted,
+              fontWeight: _progress >= 1.0 ? FontWeight.w700 : FontWeight.w500,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSensorCard(HitPalette pal) {
     return GlassCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: AppTheme.surfaceAlt,
-                  shape: BoxShape.circle,
-                  border: Border.fromBorderSide(
-                      BorderSide(color: AppTheme.hairlineDark)),
-                ),
-                child: Icon(Icons.sensors_off_rounded,
-                    size: 19, color: AppTheme.textMuted),
-              ),
+              Icon(Icons.sensors_off_rounded, size: 20, color: pal.textMuted),
               const SizedBox(width: AppTheme.spaceMD),
               Expanded(
                 child: Text(
-                  _sensorError ?? 'Sensor unavailable',
+                  StepTracker.I.sensorError ?? 'Step sensor unavailable',
                   style: TextStyle(
                     fontSize: 13,
-                    color: AppTheme.text,
+                    color: pal.text,
                     height: 1.4,
                   ),
                 ),
@@ -481,39 +372,26 @@ class _StepsScreenState extends State<StepsScreen> {
             ],
           ),
           if (Platform.isAndroid) ...[
-            const SizedBox(height: AppTheme.spaceMD),
+            const SizedBox(height: AppTheme.spaceSM),
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
                 TextButton(
                   onPressed: () async {
-                    if (_permissionPermanentlyDenied) {
+                    if (StepTracker.I.permissionPermanentlyDenied) {
                       await openAppSettings();
                     } else {
-                      _initPedometer();
+                      StepTracker.I.restart();
                     }
                   },
-                  child:       Text(
-                    'OPEN SETTINGS',
-                    style: TextStyle(
-                      color: AppTheme.lime,
-                      fontSize: 10.5,
-                      letterSpacing: 1,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
+                  child: const Text('Open settings'),
                 ),
-                if (!_permissionPermanentlyDenied)
+                if (!StepTracker.I.permissionPermanentlyDenied)
                   TextButton(
-                    onPressed: _initPedometer,
+                    onPressed: StepTracker.I.restart,
                     child: Text(
-                      'TRY AGAIN',
-                      style: TextStyle(
-                        color: AppTheme.textMuted,
-                        fontSize: 10.5,
-                        letterSpacing: 1,
-                        fontWeight: FontWeight.w800,
-                      ),
+                      'Retry',
+                      style: TextStyle(color: pal.textMuted),
                     ),
                   ),
               ],
@@ -524,75 +402,98 @@ class _StepsScreenState extends State<StepsScreen> {
     );
   }
 
-  Widget _buildStatStrip() {
-    return Row(
-      children: [
-        Expanded(
-          child: StatTile(
-            icon: Icons.directions_walk_rounded,
-            value: _fmtInt.format(_todaySteps),
-            label: 'STEPS',
-            color: AppTheme.lime,
-          ),
+  Widget _buildStatStrip(HitPalette pal) {
+    return GlassCard(
+      padding: EdgeInsets.zero,
+      child: IntrinsicHeight(
+        child: Row(
+          children: [
+            _statCell(
+              pal,
+              _fmtInt.format(_todaySteps),
+              'STEPS',
+              accent: true,
+            ),
+            _vd(pal),
+            _statCell(pal, _fmtDistance(_todayDistanceMeters), 'EST. DIST'),
+            _vd(pal),
+            _statCell(pal, '${(_progress * 100).round()}%', 'OF GOAL'),
+          ],
         ),
-        const SizedBox(width: AppTheme.spaceMD),
-        Expanded(
-          child: StatTile(
-            icon: Icons.straighten_rounded,
-            value: _fmtDistance(_todayDistanceMeters),
-            label: 'EST. DISTANCE',
-            color: AppTheme.mint,
-          ),
-        ),
-        const SizedBox(width: AppTheme.spaceMD),
-        Expanded(
-          child: StatTile(
-            icon: Icons.flag_rounded,
-            value: '${(_progress * 100).round()}%',
-            label: 'OF GOAL',
-            color: AppTheme.sky,
-          ),
-        ),
-      ],
+      ),
     );
   }
 
-  Widget _startWalkButton() {
-    return Container(
-      height: 56,
-      decoration: BoxDecoration(
-        gradient: AppTheme.heroGradient,
-        borderRadius: BorderRadius.circular(AppTheme.radiusMD),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.lime.withValues(alpha: 0.28),
-            blurRadius: 12,
-            offset: const Offset(0, 5),
-          ),
-        ],
+  Widget _vd(HitPalette pal) => Container(
+        width: 1,
+        margin: const EdgeInsets.symmetric(vertical: 12),
+        color: pal.hairline,
+      );
+
+  Widget _statCell(
+    HitPalette pal,
+    String val,
+    String label, {
+    bool accent = false,
+  }) {
+    return Expanded(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 13),
+        child: Column(
+          children: [
+            Text(
+              val,
+              style: TextStyle(
+                fontSize: 17.5,
+                fontWeight: FontWeight.w800,
+                color: accent ? pal.accentText : pal.text,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 9,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1,
+                color: pal.textMuted,
+              ),
+            ),
+          ],
+        ),
       ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius:
-              BorderRadius.circular(AppTheme.radiusMD),
-          onTap: _startWalk,
-          child: Center(
+    );
+  }
+
+  Widget _startWalkButton(HitPalette pal) {
+    return Material(
+      color: pal.accent,
+      borderRadius: BorderRadius.circular(AppTheme.radiusLG),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: _startWalk,
+        child: SizedBox(
+          height: 54,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppTheme.spaceLG),
             child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children:       [
+              children: [
                 Icon(Icons.directions_walk_rounded,
-                    size: 24, color: AppTheme.ink),
-                SizedBox(width: 8),
+                    size: 21, color: pal.onAccent),
+                const SizedBox(width: AppTheme.spaceXS),
                 Text(
-                  'START A WALK',
+                  'Start a walk',
                   style: TextStyle(
-                    fontSize: 14,
-                    color: AppTheme.ink,
+                    fontSize: 15,
+                    color: pal.onAccent,
                     fontWeight: FontWeight.w800,
-                    letterSpacing: 0.6,
+                    letterSpacing: 0.2,
                   ),
                 ),
+                const Spacer(),
+                Icon(Icons.arrow_forward_rounded,
+                    size: 20, color: pal.onAccent),
               ],
             ),
           ),
@@ -601,60 +502,118 @@ class _StepsScreenState extends State<StepsScreen> {
     );
   }
 
-  List<Widget> _buildWalkCards() {
+  Widget _buildRacePreviewCard(HitPalette pal) {
+    return AnimatedBuilder(
+      animation: HitSettings.I.listenable,
+      builder: (context, _) {
+        final name = HitSettings.I.raceName.value.trim();
+        final date = HitSettings.I.raceDate.value;
+        final hasRace = name.isNotEmpty && date != null;
+        final daysLeft = date == null
+            ? null
+            : DateTime(date.year, date.month, date.day)
+                .difference(DateTime.now())
+                .inDays;
+
+        return GlassCard(
+          onTap: () {
+            HitHaptics.selectionClick();
+            setState(() => _tab = 1);
+          },
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppTheme.spaceMD,
+            vertical: 14,
+          ),
+          child: Row(
+            children: [
+              Icon(
+                Icons.flag_outlined,
+                size: 19,
+                color: hasRace ? pal.mint : pal.textMuted,
+              ),
+              const SizedBox(width: AppTheme.spaceSM),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      hasRace ? name : 'Marathon & pace cockpit',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                        color: pal.text,
+                      ),
+                    ),
+                    Text(
+                      hasRace && daysLeft != null && daysLeft >= 0
+                          ? '$daysLeft days out · ${HitSettings.I.raceDistanceKm.value.toStringAsFixed(1)} km'
+                          : 'Set a target race for split tables & predictions',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: pal.textMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, size: 18, color: pal.textMuted),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  List<Widget> _buildWalkCards(HitPalette pal) {
     return [
       for (final walk in _walks.take(10))
         Padding(
-          padding:
-              const EdgeInsets.only(bottom: AppTheme.spaceSM),
+          padding: const EdgeInsets.only(bottom: AppTheme.spaceXS),
           child: GlassCard(
             padding: const EdgeInsets.symmetric(
               horizontal: AppTheme.spaceMD,
-              vertical: AppTheme.spaceMD,
+              vertical: 14,
             ),
             child: Row(
               children: [
                 Container(
-                  width: 42,
-                  height: 42,
+                  width: 38,
+                  height: 38,
                   decoration: BoxDecoration(
-                    color: (walk.mode == WalkMode.gps
-                            ? AppTheme.mint
-                            : AppTheme.sun)
+                    color: (walk.mode == WalkMode.gps ? pal.mint : pal.sun)
                         .withValues(alpha: 0.14),
-                    shape: BoxShape.circle,
+                    borderRadius: BorderRadius.circular(AppTheme.radiusSM),
                   ),
                   child: Icon(
                     walk.mode == WalkMode.gps
                         ? Icons.map_rounded
                         : Icons.directions_run_rounded,
-                    size: 20,
-                    color: walk.mode == WalkMode.gps
-                        ? AppTheme.mint
-                        : AppTheme.sun,
+                    size: 19,
+                    color: walk.mode == WalkMode.gps ? pal.mint : pal.sun,
                   ),
                 ),
-                const SizedBox(width: AppTheme.spaceMD),
+                const SizedBox(width: AppTheme.spaceSM),
                 Expanded(
                   child: Column(
-                    crossAxisAlignment:
-                        CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         '${walk.mode.label} · '
-                        '${DateFormat('EEE, MMM d').format(walk.date).toUpperCase()}',
+                        '${DateFormat('EEE, MMM d').format(walk.date)}',
                         style: TextStyle(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w700,
-                          color: AppTheme.text,
+                          color: pal.text,
                         ),
                       ),
                       Text(
                         '${_fmtDuration(walk.duration)} · '
                         '${_fmtInt.format(walk.steps)} steps',
                         style: TextStyle(
-                          fontSize: 11.5,
-                          color: AppTheme.textMuted,
+                          fontSize: 12,
+                          color: pal.textMuted,
                         ),
                       ),
                     ],
@@ -662,13 +621,11 @@ class _StepsScreenState extends State<StepsScreen> {
                 ),
                 Text(
                   _fmtDistance(walk.distanceMeters),
-                  style:       TextStyle(
+                  style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w800,
-                    color: AppTheme.lime,
-                    fontFeatures: [
-                      FontFeature.tabularFigures()
-                    ],
+                    color: pal.accentText,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
               ],
@@ -682,8 +639,7 @@ class _StepsScreenState extends State<StepsScreen> {
     HitHaptics.mediumImpact();
     final result = await Navigator.push<WalkSession>(
       context,
-      MaterialPageRoute(
-          builder: (context) => const WalkScreen()),
+      MaterialPageRoute(builder: (context) => const WalkScreen()),
     );
     if (result == null || !mounted) return;
 
@@ -694,8 +650,7 @@ class _StepsScreenState extends State<StepsScreen> {
       steps: result.steps,
       mode: result.mode.name,
       route: result.route
-          .map((p) =>
-              GeoPointData(lat: p.latitude, lng: p.longitude))
+          .map((p) => GeoPointData(lat: p.latitude, lng: p.longitude))
           .toList(),
     );
   }

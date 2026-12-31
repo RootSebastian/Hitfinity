@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://rootsebastian.github.io/Hitfinity/sitemap.xml
