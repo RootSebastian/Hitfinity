@@ -16,6 +16,7 @@ import '../theme/app_theme.dart';
 import '../theme/aurora_background.dart';
 import '../theme/glass_card.dart';
 import '../widgets/hit_widgets.dart';
+import 'qr_scan_screen.dart';
 import 'settings_screen.dart';
 
 class ArenaScreen extends StatefulWidget {
@@ -1047,13 +1048,22 @@ class _ArenaScreenState extends State<ArenaScreen> {
                   ),
                   const SizedBox(width: AppTheme.spaceSM),
                   Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: _showAddFriendDialog,
-                      icon: const Icon(Icons.person_add_alt_1_rounded, size: 17),
-                      label: const Text('Add friend'),
+                    child: FilledButton.tonalIcon(
+                      onPressed: _openQrScanner,
+                      icon: const Icon(Icons.qr_code_scanner_rounded, size: 18),
+                      label: const Text('Scan QR'),
                     ),
                   ),
                 ],
+              ),
+              const SizedBox(height: AppTheme.spaceSM),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: _showAddFriendDialog,
+                  icon: const Icon(Icons.person_add_alt_1_rounded, size: 17),
+                  label: const Text('Add friend'),
+                ),
               ),
               if (SupabaseArenaSync.instance.isEnabled) ...[
                 const SizedBox(height: AppTheme.spaceXS),
@@ -1441,36 +1451,68 @@ class _ArenaScreenState extends State<ArenaScreen> {
 
   // ── Dialogs & Sheets ──────────────────────────
 
+  Future<void> _openQrScanner() async {
+    final addedHandle = await Navigator.of(context).push<String>(
+      MaterialPageRoute<String>(
+        builder: (_) => const QrScanScreen(),
+      ),
+    );
+    if (!mounted || addedHandle == null) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Added $addedHandle to your squad')),
+    );
+  }
+
   Future<void> _showInviteQrSheet(ArenaAthlete me) async {
     HitHaptics.selectionClick();
     final url = _arena.inviteUrlFor(me);
-    await showModalBottomSheet<void>(
+    await showDialog<void>(
       context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
       builder: (ctx) {
         final pal = AppTheme.paletteOf(ctx);
-        return Padding(
-          padding: const EdgeInsets.all(AppTheme.spaceLG),
-          child: GlassCard(
-            accentBarColor: pal.accent,
-            child: SafeArea(
-              top: false,
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: AppTheme.spaceLG,
+            vertical: AppTheme.spaceLG,
+          ),
+          child: SingleChildScrollView(
+            child: GlassCard(
+              accentBarColor: pal.accent,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    'SQUAD INVITE',
-                    style: TextStyle(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1.4,
-                      color: pal.textMuted,
-                    ),
+                  Row(
+                    children: [
+                      const SizedBox(width: 32),
+                      Expanded(
+                        child: Text(
+                          'SQUAD INVITE',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 1.4,
+                            color: pal.textMuted,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () => Navigator.pop(ctx),
+                        icon: Icon(
+                          Icons.close_rounded,
+                          size: 18,
+                          color: pal.textMuted,
+                        ),
+                        visualDensity: VisualDensity.compact,
+                        tooltip: 'Close',
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 2),
                   Text(
                     '${me.name} · ${me.handle}',
+                    textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w800,
@@ -1587,71 +1629,120 @@ class _ArenaScreenState extends State<ArenaScreen> {
   Future<void> _showAddFriendDialog() async {
     final nameCtrl = TextEditingController();
     final handleCtrl = TextEditingController();
+    String? errorText;
+    var submitting = false;
 
     await showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Add Friend to Squad'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: nameCtrl,
-              decoration: const InputDecoration(labelText: 'Friend name'),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Add Friend to Squad'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                controller: handleCtrl,
+                decoration: const InputDecoration(labelText: '@handle'),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: nameCtrl,
+                decoration: InputDecoration(
+                  labelText: SupabaseArenaSync.instance.isEnabled
+                      ? 'Friend name (optional)'
+                      : 'Friend name',
+                ),
+              ),
+              if (errorText != null) ...[
+                const SizedBox(height: 10),
+                Text(
+                  errorText!,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    color: Theme.of(ctx).colorScheme.error,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: submitting ? null : () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
             ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: handleCtrl,
-              decoration: const InputDecoration(labelText: '@handle'),
+            FilledButton(
+              onPressed: submitting
+                  ? null
+                  : () async {
+                      final name = nameCtrl.text.trim();
+                      var handle = handleCtrl.text.trim();
+                      if (handle.isEmpty && name.isEmpty) {
+                        setDialogState(
+                          () => errorText = 'Enter a @handle to add a friend.',
+                        );
+                        return;
+                      }
+                      if (handle.isEmpty) {
+                        handle = '@${name.toLowerCase().replaceAll(' ', '_')}';
+                      } else if (!handle.startsWith('@')) {
+                        handle = '@$handle';
+                      }
+
+                      if (SupabaseArenaSync.instance.isEnabled) {
+                        final messenger = ScaffoldMessenger.of(context);
+                        setDialogState(() {
+                          submitting = true;
+                          errorText = null;
+                        });
+                        final linked = await SupabaseArenaSync.instance
+                            .addFriendByHandle(handle);
+                        if (!ctx.mounted) return;
+                        if (linked) {
+                          Navigator.pop(ctx);
+                          messenger.showSnackBar(
+                            SnackBar(content: Text('Added $handle to your squad')),
+                          );
+                        } else {
+                          setDialogState(() {
+                            submitting = false;
+                            errorText = 'Handle $handle does not exist.';
+                          });
+                        }
+                        return;
+                      }
+
+                      await _arena.addFriend(
+                        ArenaAthlete(
+                          id: 'friend_${DateTime.now().millisecondsSinceEpoch}',
+                          name: name.isEmpty
+                              ? handle.replaceFirst('@', '')
+                              : name,
+                          handle: handle,
+                          xp: 500,
+                          dayStreak: 1,
+                          weeklyVolumeKg: 2500,
+                          weeklySessions: 1,
+                          totalSessions: 1,
+                          bestSetKg: 60,
+                          prCount: 0,
+                          lastWorkoutLabel: 'Joined squad',
+                          lastActiveAt: DateTime.now(),
+                        ),
+                      );
+                      if (ctx.mounted) Navigator.pop(ctx);
+                    },
+              child: submitting
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('Add'),
             ),
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () async {
-              final name = nameCtrl.text.trim();
-              if (name.isEmpty) return;
-              var handle = handleCtrl.text.trim();
-              if (handle.isEmpty) {
-                handle = '@${name.toLowerCase().replaceAll(' ', '_')}';
-              } else if (!handle.startsWith('@')) {
-                handle = '@$handle';
-              }
-
-              if (SupabaseArenaSync.instance.isEnabled) {
-                final linked =
-                    await SupabaseArenaSync.instance.addFriendByHandle(handle);
-                if (linked) {
-                  if (ctx.mounted) Navigator.pop(ctx);
-                  return;
-                }
-              }
-
-              await _arena.addFriend(
-                ArenaAthlete(
-                  id: 'friend_${DateTime.now().millisecondsSinceEpoch}',
-                  name: name,
-                  handle: handle,
-                  xp: 500,
-                  dayStreak: 1,
-                  weeklyVolumeKg: 2500,
-                  weeklySessions: 1,
-                  totalSessions: 1,
-                  bestSetKg: 60,
-                  prCount: 0,
-                  lastWorkoutLabel: 'Joined squad',
-                  lastActiveAt: DateTime.now(),
-                ),
-              );
-              if (ctx.mounted) Navigator.pop(ctx);
-            },
-            child: const Text('Add'),
-          ),
-        ],
       ),
     );
   }

@@ -33,13 +33,49 @@ class DeepLinkService {
   Future<void> _handleUri(Uri uri) async {
     final rawAdd = uri.queryParameters['add'] ?? uri.queryParameters['handle'];
     if (rawAdd == null || rawAdd.trim().isEmpty) return;
+    await _addHandle(rawAdd);
+  }
 
-    final handle = InputSanitizer.cleanHandle(rawAdd);
+  /// Parses either an invite URL (`https://.../?add=@handle`) or a raw `@handle`
+  /// from an in-app QR scan and adds the friend.
+  ///
+  /// Returns `(handle: '@...', error: null)` on success, or
+  /// `(handle: null, error: '...')` if the QR code is invalid or the handle
+  /// does not exist in Supabase.
+  Future<({String? handle, String? error})> addFriendFromScan(String raw) async {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) {
+      return (handle: null, error: 'Not a valid Hitfinity friend QR code.');
+    }
+
+    final uri = Uri.tryParse(trimmed);
+    String? candidate;
+    if (uri != null && uri.hasScheme) {
+      candidate = uri.queryParameters['add'] ?? uri.queryParameters['handle'];
+      if (candidate == null || candidate.trim().isEmpty) {
+        return (handle: null, error: 'Not a valid Hitfinity friend QR code.');
+      }
+    } else {
+      candidate = trimmed;
+    }
+
+    return _addHandle(candidate);
+  }
+
+  Future<({String? handle, String? error})> _addHandle(String rawHandle) async {
+    final handle = InputSanitizer.cleanHandle(rawHandle);
+    if (handle == '@' || handle.length < 2) {
+      return (handle: null, error: 'Not a valid Hitfinity handle.');
+    }
+
     await LocalArenaService.instance.init();
 
     if (SupabaseArenaSync.instance.isEnabled) {
       final linked = await SupabaseArenaSync.instance.addFriendByHandle(handle);
-      if (linked) return;
+      if (!linked) {
+        return (handle: null, error: 'Handle $handle does not exist.');
+      }
+      return (handle: handle, error: null);
     }
 
     final cleanName = handle.replaceFirst('@', '').replaceAll('_', ' ');
@@ -59,6 +95,7 @@ class DeepLinkService {
         lastActiveAt: DateTime.now(),
       ),
     );
+    return (handle: handle, error: null);
   }
 
   void dispose() {
