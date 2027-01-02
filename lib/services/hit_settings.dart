@@ -18,6 +18,8 @@ class HitSettings {
   static const String _kRaceDate = 'hit.race.date';
   static const String _kRaceDistance = 'hit.race.distanceKm';
   static const String _kRaceTarget = 'hit.race.targetSeconds';
+  static const String _kTermsVersion = 'hit.termsAcceptedVersion';
+  static const String currentTermsVersion = '2027-01-02';
 
   static const int kAccentNone = -1;
 
@@ -46,6 +48,12 @@ class HitSettings {
   final ValueNotifier<int> raceTargetSeconds =
       ValueNotifier<int>(0);
 
+  final ValueNotifier<String> termsAcceptedVersion =
+      ValueNotifier<String>('');
+
+  bool get hasAcceptedCurrentTerms =>
+      termsAcceptedVersion.value == currentTermsVersion;
+
   Color? get accentColor =>
       accent.value == kAccentNone ? null : Color(accent.value);
 
@@ -59,6 +67,7 @@ class HitSettings {
         raceDate,
         raceDistanceKm,
         raceTargetSeconds,
+        termsAcceptedVersion,
       ]);
 
   Future<void> load() async {
@@ -81,6 +90,12 @@ class HitSettings {
     raceDistanceKm.value = (km == null || km <= 0) ? 42.2 : km;
     final tgt = _p!.getInt(_kRaceTarget);
     raceTargetSeconds.value = tgt == null || tgt < 0 ? 0 : tgt;
+    termsAcceptedVersion.value = _p!.getString(_kTermsVersion) ?? '';
+  }
+
+  Future<void> acceptCurrentTerms() async {
+    termsAcceptedVersion.value = currentTermsVersion;
+    await _p?.setString(_kTermsVersion, currentTermsVersion);
   }
 
   void setMode(ThemeMode value) {

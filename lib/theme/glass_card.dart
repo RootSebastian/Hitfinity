@@ -43,17 +43,17 @@ class GlassCard extends StatelessWidget {
 
     final content = accentBarColor == null
         ? Padding(padding: padding, child: child)
-        : IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Container(
-                  width: 3.5,
-                  color: accentBarColor,
-                ),
-                Expanded(child: Padding(padding: padding, child: child)),
-              ],
-            ),
+        : Stack(
+            children: [
+              Padding(padding: padding, child: child),
+              Positioned(
+                left: 0,
+                top: 0,
+                bottom: 0,
+                width: 3.5,
+                child: ColoredBox(color: accentBarColor!),
+              ),
+            ],
           );
 
     final box = DecoratedBox(

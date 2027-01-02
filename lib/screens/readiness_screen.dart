@@ -53,6 +53,13 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
   bool _sideFront = true;
   final Set<String> _focus = {};
 
+  List<double> _cachedFitness30 = const [];
+  List<double> _cachedFatigue30 = const [];
+  double _cachedLoad7d = 0;
+  double _cachedLoad28d = 0;
+  int _cachedSessions7d = 0;
+  Map<String, _MuscleStat> _cachedMuscleStats = const {};
+
   static const int _windowDays = 42;
   static const int _chartDays = 30;
   static const double _tauFitness = 21;
@@ -64,6 +71,7 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
   @override
   void initState() {
     super.initState();
+    _recomputeMetrics();
 
     _listen(
         widget.workoutsStream ?? DatabaseProvider.instance.watchAllWorkouts(),
@@ -83,8 +91,42 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
 
   void _listen<T>(Stream<T> stream, void Function(T) fn) {
     _subs.add(stream.listen((d) {
-      if (mounted) setState(() => fn(d));
+      if (!mounted) return;
+      setState(() {
+        fn(d);
+        _recomputeMetrics();
+      });
     }));
+  }
+
+  void _recomputeMetrics() {
+    final byDay = _dailyLoad();
+    final today = _todayStart;
+    final series = <double>[];
+    for (var i = 0; i < _windowDays; i++) {
+      final d = today.subtract(Duration(days: _windowDays - 1 - i));
+      series.add(byDay[d.year * 10000 + d.month * 100 + d.day] ?? 0);
+    }
+    _cachedFitness30 =
+        _emaSeries(series, _tauFitness).skip(_windowDays - _chartDays).toList();
+    _cachedFatigue30 =
+        _emaSeries(series, _tauFatigue).skip(_windowDays - _chartDays).toList();
+
+    double sumDays(int days) {
+      var t = 0.0;
+      for (var i = 0; i < days; i++) {
+        final d = today.subtract(Duration(days: days - 1 - i));
+        t += byDay[d.year * 10000 + d.month * 100 + d.day] ?? 0;
+      }
+      return t;
+    }
+
+    _cachedLoad7d = sumDays(7);
+    _cachedLoad28d = sumDays(28);
+    final weekAgo = today.subtract(const Duration(days: 7));
+    _cachedSessions7d =
+        _workouts.where((w) => !w.startTime.isBefore(weekAgo)).length;
+    _cachedMuscleStats = _computeMuscleStats();
   }
 
   static DateTime get _todayStart {
@@ -122,19 +164,6 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
     return byDay;
   }
 
-  /// Daily load for the trailing window, zeros included, ending today
-  /// so a workout logged today updates readiness immediately.
-  List<double> get _loadSeries {
-    final byDay = _dailyLoad();
-    final today = _todayStart;
-    final out = <double>[];
-    for (var i = 0; i < _windowDays; i++) {
-      final d = today.subtract(Duration(days: _windowDays - 1 - i));
-      out.add(byDay[d.year * 10000 + d.month * 100 + d.day] ?? 0);
-    }
-    return out;
-  }
-
   List<double> _emaSeries(List<double> x, double tau) {
     final a = 1 - math.exp(-1 / tau);
     var e = 0.0;
@@ -154,35 +183,19 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
     return out;
   }
 
-  List<double> _fitnessTail(int n) => _emaSeries(_loadSeries, _tauFitness)
-      .skip(_windowDays - n)
-      .toList();
-  List<double> _fatigueTail(int n) => _emaSeries(_loadSeries, _tauFatigue)
-      .skip(_windowDays - n)
-      .toList();
+  List<double> _fitnessTail(int n) =>
+      _cachedFitness30.skip(_cachedFitness30.length - n).toList();
+  List<double> _fatigueTail(int n) =>
+      _cachedFatigue30.skip(_cachedFatigue30.length - n).toList();
 
-  double get _fitness => _fitnessTail(1).first;
-  double get _fatigue => _fatigueTail(1).first;
+  double get _fitness => _cachedFitness30.isEmpty ? 0 : _cachedFitness30.last;
+  double get _fatigue => _cachedFatigue30.isEmpty ? 0 : _cachedFatigue30.last;
   double get _form => _fitness - _fatigue;
 
-  /// Window load including today, for the stat tiles.
-  double _windowLoad(int days) {
-    final byDay = _dailyLoad();
-    var t = 0.0;
-    for (var i = 0; i < days; i++) {
-      final d = _todayStart.subtract(Duration(days: days - 1 - i));
-      t += byDay[d.year * 10000 + d.month * 100 + d.day] ?? 0;
-    }
-    return t;
-  }
+  double get _load7d => _cachedLoad7d;
+  double get _load28d => _cachedLoad28d;
 
-  double get _load7d => _windowLoad(7);
-  double get _load28d => _windowLoad(28);
-
-  int get _sessions7d => _workouts
-      .where((w) => !w.startTime
-          .isBefore(_todayStart.subtract(const Duration(days: 7))))
-      .length;
+  int get _sessions7d => _cachedSessions7d;
 
   bool get _hasData => _workouts.isNotEmpty;
 
@@ -257,7 +270,9 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
   // Per-muscle stats
   // ──────────────────────────────────────────────
 
-  Map<String, _MuscleStat> get _muscleStats {
+  Map<String, _MuscleStat> get _muscleStats => _cachedMuscleStats;
+
+  Map<String, _MuscleStat> _computeMuscleStats() {
     final now = _todayStart;
     final weekAgo = now.subtract(const Duration(days: 7));
     final stats = {
@@ -415,7 +430,9 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    CustomPaint(painter: _DialPainter(value, v.color)),
+                    RepaintBoundary(
+                      child: CustomPaint(painter: _DialPainter(value, v.color)),
+                    ),
                     Positioned.fill(
                       child: Align(
                         alignment: const Alignment(0, 0.52),
@@ -1044,15 +1061,18 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
               if (!_focus.remove(g)) _focus.add(g);
             });
           },
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(AppTheme.radiusLG),
-            child: CustomPaint(
-              size: Size(w, h),
-              painter: _BodyMapPainter(
-                front: front,
-                colors: regionColors,
-                hot: hotRegions,
-                selected: selectedRegions,
+          child: RepaintBoundary(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(AppTheme.radiusLG),
+              child: CustomPaint(
+                size: Size(w, h),
+                isComplex: true,
+                painter: _BodyMapPainter(
+                  front: front,
+                  colors: regionColors,
+                  hot: hotRegions,
+                  selected: selectedRegions,
+                ),
               ),
             ),
           ),

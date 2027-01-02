@@ -16,10 +16,16 @@ class SupabaseArenaSync extends ChangeNotifier {
 
   final ActionThrottle _throttle = ActionThrottle(const Duration(seconds: 2));
   bool _syncing = false;
+  List<ArenaAthlete> _incomingRequests = const [];
+  List<ArenaAthlete> _outgoingRequests = const [];
 
   bool get isEnabled => SupabaseConfig.isInitialized;
   bool get isSyncing => _syncing;
   String? get userId => SupabaseConfig.client?.auth.currentUser?.id;
+  List<ArenaAthlete> get incomingRequests =>
+      List.unmodifiable(_incomingRequests);
+  List<ArenaAthlete> get outgoingRequests =>
+      List.unmodifiable(_outgoingRequests);
 
   String? _authenticatedUserId() {
     final authId = SupabaseConfig.client?.auth.currentUser?.id;
@@ -90,50 +96,63 @@ class SupabaseArenaSync extends ChangeNotifier {
         });
       }
 
-      // 1. Pull friends linked in `friendships` (either direction).
+      // 1. Pull friendships (`pending` and `accepted`) involving me.
       final edges = await db
           .from('friendships')
-          .select('user_id, friend_id')
+          .select('user_id, friend_id, status')
           .or('user_id.eq.$uid,friend_id.eq.$uid');
 
-      final friendIds = <String>{};
+      final acceptedIds = <String>{};
+      final incomingIds = <String>{};
+      final outgoingIds = <String>{};
       for (final row in edges as List<dynamic>) {
         final m = row as Map<String, dynamic>;
         final u = m['user_id'] as String;
         final f = m['friend_id'] as String;
-        if (u != uid) friendIds.add(u);
-        if (f != uid) friendIds.add(f);
-      }
-
-      final remoteFriends = <ArenaAthlete>[];
-      if (friendIds.isNotEmpty) {
-        final profiles = await db
-            .from('profiles')
-            .select()
-            .inFilter('id', friendIds.toList());
-        for (final raw in profiles as List<dynamic>) {
-          final p = raw as Map<String, dynamic>;
-          remoteFriends.add(
-            ArenaAthlete(
-              id: p['id'] as String,
-              name: p['name'] as String? ?? 'Lifter',
-              handle: p['handle'] as String? ?? '@lifter',
-              xp: (p['xp'] as num?)?.toInt() ?? 0,
-              dayStreak: (p['day_streak'] as num?)?.toInt() ?? 0,
-              weeklyVolumeKg: (p['weekly_volume_kg'] as num?)?.toDouble() ?? 0,
-              weeklySessions: (p['weekly_sessions'] as num?)?.toInt() ?? 0,
-              totalSessions: (p['total_sessions'] as num?)?.toInt() ?? 0,
-              bestSetKg: (p['best_set_kg'] as num?)?.toDouble() ?? 0,
-              prCount: (p['pr_count'] as num?)?.toInt() ?? 0,
-              lastWorkoutLabel:
-                  p['last_workout_label'] as String? ?? 'Logged session',
-              lastActiveAt: p['last_active_at'] != null
-                  ? DateTime.tryParse(p['last_active_at'] as String)
-                  : null,
-            ),
-          );
+        final status = m['status'] as String? ?? 'accepted';
+        final other = u == uid ? f : u;
+        if (other == uid) continue;
+        if (status == 'accepted') {
+          acceptedIds.add(other);
+        } else if (f == uid) {
+          incomingIds.add(other);
+        } else {
+          outgoingIds.add(other);
         }
       }
+
+      final allLookupIds = <String>{
+        ...acceptedIds,
+        ...incomingIds,
+        ...outgoingIds,
+      };
+
+      final byId = <String, ArenaAthlete>{};
+      if (allLookupIds.isNotEmpty) {
+        final profiles = await db
+            .from('public_profiles')
+            .select()
+            .inFilter('id', allLookupIds.toList());
+        for (final raw in profiles as List<dynamic>) {
+          final p = raw as Map<String, dynamic>;
+          final athlete = _athleteFromPublicProfile(p);
+          byId[athlete.id] = athlete;
+        }
+      }
+
+      final remoteFriends = [
+        for (final id in acceptedIds)
+          if (byId.containsKey(id)) byId[id]!,
+      ];
+      _incomingRequests = [
+        for (final id in incomingIds)
+          if (byId.containsKey(id)) byId[id]!,
+      ];
+      _outgoingRequests = [
+        for (final id in outgoingIds)
+          if (byId.containsKey(id)) byId[id]!,
+      ];
+      final friendIds = acceptedIds;
 
       // 2. Pull active 1v1 duels involving me.
       final rawDuels = await db
@@ -235,6 +254,25 @@ class SupabaseArenaSync extends ChangeNotifier {
     }
   }
 
+  ArenaAthlete _athleteFromPublicProfile(Map<String, dynamic> p) {
+    return ArenaAthlete(
+      id: p['id'] as String,
+      name: p['name'] as String? ?? 'Lifter',
+      handle: p['handle'] as String? ?? '@lifter',
+      xp: (p['xp'] as num?)?.toInt() ?? 0,
+      dayStreak: (p['day_streak'] as num?)?.toInt() ?? 0,
+      weeklyVolumeKg: (p['weekly_volume_kg'] as num?)?.toDouble() ?? 0,
+      weeklySessions: (p['weekly_sessions'] as num?)?.toInt() ?? 0,
+      totalSessions: (p['total_sessions'] as num?)?.toInt() ?? 0,
+      bestSetKg: (p['best_set_kg'] as num?)?.toDouble() ?? 0,
+      prCount: (p['pr_count'] as num?)?.toInt() ?? 0,
+      lastWorkoutLabel: p['last_workout_label'] as String? ?? 'Logged session',
+      lastActiveAt: p['last_active_at'] != null
+          ? DateTime.tryParse(p['last_active_at'] as String)
+          : null,
+    );
+  }
+
   Future<bool> addFriendByHandle(String handle) async {
     final db = _db;
     final uid = _authenticatedUserId();
@@ -242,7 +280,7 @@ class SupabaseArenaSync extends ChangeNotifier {
     final normalized = InputSanitizer.cleanHandle(handle);
     try {
       final res = await db
-          .from('profiles')
+          .from('public_profiles')
           .select()
           .eq('handle', normalized)
           .maybeSingle();
@@ -251,34 +289,73 @@ class SupabaseArenaSync extends ChangeNotifier {
       final friendId = res['id'] as String;
       if (friendId == uid) return false;
 
-      await db.from('friendships').upsert({
+      // If the other user already sent us a pending request, accept it.
+      if (_incomingRequests.any((r) => r.id == friendId)) {
+        return await acceptFriendRequest(friendId);
+      }
+
+      await db.from('friendships').insert({
         'user_id': uid,
         'friend_id': friendId,
+        'status': 'pending',
       });
 
-      await LocalArenaService.instance.addFriend(
-        ArenaAthlete(
-          id: friendId,
-          name: res['name'] as String? ?? 'Lifter',
-          handle: res['handle'] as String? ?? normalized,
-          xp: (res['xp'] as num?)?.toInt() ?? 0,
-          dayStreak: (res['day_streak'] as num?)?.toInt() ?? 0,
-          weeklyVolumeKg: (res['weekly_volume_kg'] as num?)?.toDouble() ?? 0,
-          weeklySessions: (res['weekly_sessions'] as num?)?.toInt() ?? 0,
-          totalSessions: (res['total_sessions'] as num?)?.toInt() ?? 0,
-          bestSetKg: (res['best_set_kg'] as num?)?.toDouble() ?? 0,
-          prCount: (res['pr_count'] as num?)?.toInt() ?? 0,
-          lastWorkoutLabel:
-              res['last_workout_label'] as String? ?? 'Logged session',
-          lastActiveAt: res['last_active_at'] != null
-              ? DateTime.tryParse(res['last_active_at'] as String)
-              : null,
-        ),
-      );
+      final athlete = _athleteFromPublicProfile(res);
+      if (!_outgoingRequests.any((r) => r.id == friendId)) {
+        _outgoingRequests = [..._outgoingRequests, athlete];
+        notifyListeners();
+      }
       return true;
     } catch (e) {
       debugPrint('SupabaseArenaSync.addFriendByHandle error: $e');
       return false;
+    }
+  }
+
+  Future<bool> acceptFriendRequest(String requesterId) async {
+    final db = _db;
+    final uid = _authenticatedUserId();
+    if (db == null || uid == null) return false;
+    try {
+      await db
+          .from('friendships')
+          .update({'status': 'accepted'})
+          .eq('user_id', requesterId)
+          .eq('friend_id', uid)
+          .eq('status', 'pending');
+
+      final matched =
+          _incomingRequests.where((r) => r.id == requesterId).firstOrNull;
+      _incomingRequests =
+          _incomingRequests.where((r) => r.id != requesterId).toList();
+      if (matched != null) {
+        await LocalArenaService.instance.addFriend(matched);
+      }
+      notifyListeners();
+      return true;
+    } catch (e) {
+      debugPrint('SupabaseArenaSync.acceptFriendRequest error: $e');
+      return false;
+    }
+  }
+
+  Future<void> declineOrRemoveFriend(String otherUserId) async {
+    final db = _db;
+    final uid = _authenticatedUserId();
+    if (db == null || uid == null) return;
+    try {
+      await db
+          .from('friendships')
+          .delete()
+          .or('and(user_id.eq.$uid,friend_id.eq.$otherUserId),'
+              'and(user_id.eq.$otherUserId,friend_id.eq.$uid)');
+      _incomingRequests =
+          _incomingRequests.where((r) => r.id != otherUserId).toList();
+      _outgoingRequests =
+          _outgoingRequests.where((r) => r.id != otherUserId).toList();
+      notifyListeners();
+    } catch (e) {
+      debugPrint('SupabaseArenaSync.declineOrRemoveFriend error: $e');
     }
   }
 

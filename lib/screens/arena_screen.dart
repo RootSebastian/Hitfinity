@@ -1114,6 +1114,97 @@ class _ArenaScreenState extends State<ArenaScreen> {
             ],
           ),
         ),
+        if (SupabaseArenaSync.instance.isEnabled &&
+            (SupabaseArenaSync.instance.incomingRequests.isNotEmpty ||
+                SupabaseArenaSync.instance.outgoingRequests.isNotEmpty)) ...[
+          const SectionHeader('FRIEND REQUESTS'),
+          for (final req in SupabaseArenaSync.instance.incomingRequests) ...[
+            GlassCard(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppTheme.spaceMD,
+                vertical: AppTheme.spaceSM,
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          req.name,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: pal.text,
+                          ),
+                        ),
+                        Text(
+                          '${req.handle} wants to join your squad',
+                          style: TextStyle(fontSize: 11.5, color: pal.textMuted),
+                        ),
+                      ],
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () {
+                      HitHaptics.selectionClick();
+                      SupabaseArenaSync.instance.declineOrRemoveFriend(req.id);
+                    },
+                    child: const Text('Decline'),
+                  ),
+                  const SizedBox(width: 4),
+                  FilledButton(
+                    onPressed: () {
+                      HitHaptics.selectionClick();
+                      SupabaseArenaSync.instance.acceptFriendRequest(req.id);
+                    },
+                    child: const Text('Accept'),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppTheme.spaceSM),
+          ],
+          for (final req in SupabaseArenaSync.instance.outgoingRequests) ...[
+            GlassCard(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppTheme.spaceMD,
+                vertical: AppTheme.spaceSM,
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          req.name,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: pal.text,
+                          ),
+                        ),
+                        Text(
+                          '${req.handle} · Pending acceptance',
+                          style: TextStyle(fontSize: 11.5, color: pal.textMuted),
+                        ),
+                      ],
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () {
+                      HitHaptics.selectionClick();
+                      SupabaseArenaSync.instance.declineOrRemoveFriend(req.id);
+                    },
+                    child: const Text('Cancel'),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppTheme.spaceSM),
+          ],
+        ],
         const SectionHeader('SQUAD ROSTER'),
         if (_arena.friends.isEmpty)
           GlassCard(
@@ -1389,6 +1480,9 @@ class _ArenaScreenState extends State<ArenaScreen> {
                 onPressed: () {
                   HitHaptics.selectionClick();
                   _arena.removeFriend(friend.id);
+                  if (SupabaseArenaSync.instance.isEnabled) {
+                    SupabaseArenaSync.instance.declineOrRemoveFriend(friend.id);
+                  }
                 },
                 icon: Icon(Icons.close_rounded, size: 17, color: pal.textMuted),
                 visualDensity: VisualDensity.compact,

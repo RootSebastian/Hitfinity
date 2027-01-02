@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'database/database_provider.dart';
 import 'screens/auth_screen.dart';
 import 'screens/shell_screen.dart';
+import 'screens/terms_screen.dart';
 import 'services/auth_service.dart';
 import 'services/deep_link_service.dart';
 import 'services/hit_settings.dart';
@@ -59,6 +60,8 @@ class _FitnessAppState extends State<FitnessApp> {
           screen = const _StartupLoaderScreen(key: ValueKey('loader'));
         } else if (AuthService.instance.shouldShowAuthGate) {
           screen = const AuthScreen(key: ValueKey('auth'));
+        } else if (!s.hasAcceptedCurrentTerms) {
+          screen = const TermsConsentScreen(key: ValueKey('terms'));
         } else {
           screen = const ShellScreen(key: ValueKey('shell'));
         }
